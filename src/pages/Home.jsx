@@ -318,7 +318,7 @@ export default function Home() {
 
                     <Link
                       to={`/app/folder/${folder._id}`}
-                      className="card card-hover block p-5 pl-10 relative overflow-hidden flex flex-col justify-between h-full"
+                      className="group card card-hover block p-5 pl-10 relative overflow-hidden flex flex-col justify-between h-full"
                     >
                       {/* Top Accent Strip */}
                       <div

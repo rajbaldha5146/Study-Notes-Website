@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Trash2, X } from "lucide-react";
 
@@ -12,6 +12,13 @@ export default function ConfirmModal({
   onConfirm,
   onClose,
 }) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const isDanger = variant === "danger";
@@ -25,7 +32,10 @@ export default function ConfirmModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-xl p-6 relative shadow-2xl transition-all"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-md rounded-xl p-6 relative shadow-2xl animate-scale-up"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
@@ -35,6 +45,7 @@ export default function ConfirmModal({
         {/* Close Button */}
         <button
           onClick={onClose}
+          aria-label="Close"
           className="absolute right-4 top-4 p-1 rounded-lg transition-colors cursor-pointer"
           style={{ color: "var(--text-muted)" }}
           onMouseEnter={(e) => {

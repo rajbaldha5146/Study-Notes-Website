@@ -103,7 +103,7 @@ export default function SharedContentView() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-base)" }}>
-        <Loader type="page" message="Loading shared notebook..." />
+        <Loader variant="page" message="Loading shared notebook..." />
       </div>
     );
   }
