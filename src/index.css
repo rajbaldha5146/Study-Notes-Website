@@ -461,3 +461,57 @@ html.light ::selection {
 .code-copy-btn:active {
   transform: scale(0.92);
 }
+
+/* ============================================================
+   UI POLISH — shared states used across every screen
+   ============================================================ */
+@keyframes scale-up {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+.animate-scale-up {
+  animation: scale-up 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Thin scrollbar for side panels and modal lists */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+
+button:disabled,
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+h1, h2, h3 { text-wrap: balance; }
+
+/* Touch screens have no hover: keep the copy button reachable */
+@media (hover: none) {
+  .code-copy-btn { opacity: 1; width: 2.25rem; height: 2.25rem; }
+}
+
+/* 16px inputs stop iOS Safari zooming in on focus */
+@media (max-width: 640px) {
+  input.input, input.input-search, textarea.input, select.input {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
