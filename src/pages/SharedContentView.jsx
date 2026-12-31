@@ -27,6 +27,7 @@ import Loader from "../components/Loader";
 import SaveToAccountModal from "../components/SaveToAccountModal";
 import ReadingStatsBadge from "../components/ReadingStatsBadge";
 import CodeBlock from "../components/CodeBlock";
+import BrandLogo from "../components/BrandLogo";
 import { getSharedContent } from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -173,7 +174,7 @@ export default function SharedContentView() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2.5 hover:opacity-85 transition-opacity">
-              <img src="/logo.png" alt="NoteMaster" className="w-6 h-6 rounded-md object-cover" />
+              <BrandLogo size={24} />
               <span className="text-sm font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
                 NoteMaster
               </span>

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, Mail, Lock, User, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import BrandLogo from "../BrandLogo";
 
 function FieldInput({
   id,
@@ -116,11 +117,7 @@ const RegisterForm = ({ onSuccess }) => {
     <div className="w-full max-w-sm mx-auto animate-fade-in">
       <div className="text-center mb-7">
         <div className="flex justify-center mb-3.5">
-          <img
-            src="/logo.png"
-            alt="NoteMaster"
-            className="w-11 h-11 rounded-lg object-cover"
-          />
+          <BrandLogo size={46} />
         </div>
         <h1 className="text-2xl font-bold tracking-tight mb-1" style={{ color: "var(--text-primary)" }}>
           Create your account

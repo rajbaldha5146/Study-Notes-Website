@@ -17,6 +17,7 @@ import {
   Star,
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
+import BrandLogo from "../components/BrandLogo";
 
 export default function LandingPage() {
   const { isDark, toggleTheme } = useTheme();
@@ -96,11 +97,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex justify-between items-center h-14 gap-3">
             <Link to="/" className="flex items-center gap-2.5 flex-shrink-0">
-              <img
-                src="/logo.png"
-                alt="NoteMaster"
-                className="w-7 h-7 rounded-md object-cover"
-              />
+              <BrandLogo size={28} />
               <span className="font-bold text-sm tracking-tight" style={{ color: "var(--text-primary)" }}>
                 NoteMaster
               </span>
@@ -394,7 +391,7 @@ export default function LandingPage() {
       >
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <img src="/logo.png" alt="NoteMaster" className="w-5 h-5 rounded object-cover" />
+            <BrandLogo size={22} />
             <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
               NoteMaster © {new Date().getFullYear()}
             </span>

@@ -12,6 +12,7 @@ import {
   Moon,
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
+import BrandLogo from "../components/BrandLogo";
 import toast from "react-hot-toast";
 
 const APK_BUILD_URL =
@@ -48,7 +49,7 @@ export default function MobileAppPage() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <img src="/logo.png" alt="NoteMaster" className="w-6 h-6 rounded object-cover" />
+            <BrandLogo size={26} />
             <span className="font-bold text-sm hidden sm:inline" style={{ color: "var(--text-primary)" }}>
               NoteMaster Mobile
             </span>

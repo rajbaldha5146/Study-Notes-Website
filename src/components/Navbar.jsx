@@ -14,6 +14,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useState, useEffect, useRef } from "react";
+import BrandLogo from "./BrandLogo";
 
 export default function Navbar({
   onToggleSidebar,
@@ -112,11 +113,7 @@ export default function Navbar({
             to="/app"
             className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-[var(--bg-hover)] transition-colors flex-shrink-0 whitespace-nowrap"
           >
-            <img
-              src="/logo.png"
-              alt="NoteMaster"
-              className="w-6 h-6 rounded object-cover flex-shrink-0"
-            />
+            <BrandLogo size={26} />
             <span
               className="text-sm font-bold hidden sm:inline tracking-tight"
               style={{ color: "var(--text-primary)" }}
