@@ -16,6 +16,8 @@ import {
   List,
   Volume2,
   X,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import Loader from "../components/Loader";
 import ShareButton from "../components/ShareButton";
@@ -86,13 +88,34 @@ export default function NoteViewer() {
   const [activeHeadingId, setActiveHeadingId] = useState("");
   const [audioReaderOpen, setAudioReaderOpen] = useState(false);
   const [isWideForDockedTOC, setIsWideForDockedTOC] = useState(
-    () => window.innerWidth >= 1400
+    () => window.innerWidth >= 1200
   );
+  // Confluence-style page width toggle (defaults to wide left-aligned!)
+  const [isFullWidth, setIsFullWidth] = useState(() => {
+    try {
+      const saved = localStorage.getItem("notemaster_page_width");
+      return saved ? saved === "full" : true;
+    } catch {
+      return true;
+    }
+  });
 
   const progressBarRef = useRef(null);
 
+  const togglePageWidth = () => {
+    setIsFullWidth((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("notemaster_page_width", next ? "full" : "compact");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   useEffect(() => {
-    const onResize = () => setIsWideForDockedTOC(window.innerWidth >= 1400);
+    const onResize = () => setIsWideForDockedTOC(window.innerWidth >= 1200);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -252,7 +275,6 @@ export default function NoteViewer() {
 
   const isDockedTOC = showTOC && headings.length > 0 && isWideForDockedTOC;
   const isDrawerTOC = showTOC && headings.length > 0 && !isWideForDockedTOC;
-  // Position 2px reading progress bar cleanly BELOW the sticky TabBar (36px) when tabs are visible
   const progressTop = tabs.length > 0 ? "88px" : "52px";
 
   return (
@@ -269,196 +291,222 @@ export default function NoteViewer() {
         />
       </div>
 
+      {/* Full-Width Single-Row Confluence Page Action Bar */}
       <div
-        className={`max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 ${
-          audioReaderOpen ? "pb-36" : "pb-20"
-        } flex gap-10 items-start ${!isDockedTOC ? "justify-center" : ""}`}
+        className="w-full px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        style={{ borderBottom: "1px solid var(--border-subtle)" }}
       >
-        {/* Main Wiki Reading Column (optimal Confluence measure) */}
-        <article className="flex-1 min-w-0 max-w-[760px]">
-          {/* Top Breadcrumb + Action Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-            <div className="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                onClick={() =>
-                  note.folder?._id
-                    ? navigate(`/app/folder/${note.folder._id}`)
-                    : navigate(-1)
-                }
-                className="btn-ghost inline-flex items-center gap-1 px-2 py-1 text-xs flex-shrink-0"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Back</span>
-              </button>
+        {/* Left: Back + Breadcrumb */}
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() =>
+              note.folder?._id
+                ? navigate(`/app/folder/${note.folder._id}`)
+                : navigate(-1)
+            }
+            className="btn-ghost inline-flex items-center gap-1 px-2 py-1 text-xs flex-shrink-0"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Back</span>
+          </button>
 
-              <nav
-                className="flex items-center gap-1.5 text-xs min-w-0 truncate"
-                style={{ color: "var(--text-muted)" }}
-                aria-label="Breadcrumb"
-              >
-                <Link to="/app" className="hover:text-[var(--accent)] transition-colors flex-shrink-0">
-                  Home
-                </Link>
-                <span>/</span>
-                {note.folder ? (
-                  <Link
-                    to={`/app/folder/${note.folder._id}`}
-                    className="hover:text-[var(--accent)] transition-colors truncate max-w-[140px]"
-                  >
-                    {note.folder.name || "Space"}
-                  </Link>
-                ) : (
-                  <span>Unsorted</span>
-                )}
-                <span>/</span>
-                <span
-                  className="truncate max-w-[160px] font-medium"
-                  style={{ color: "var(--text-primary)" }}
-                >
-                  {note.title}
-                </span>
-              </nav>
-            </div>
-
-            {/* Action Toolbar */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {folderId && folderNotes.length > 1 && (
-                <div
-                  className="flex items-center rounded-md mr-1"
-                  style={{
-                    background: "var(--bg-sunken)",
-                    border: "1px solid var(--border-subtle)",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (currentNoteIndex > 0) {
-                        navigate(
-                          `/app/note/${folderNotes[currentNoteIndex - 1]._id}?folder=${folderId}`
-                        );
-                        window.scrollTo(0, 0);
-                      }
-                    }}
-                    disabled={currentNoteIndex <= 0}
-                    className="p-1.5 rounded-l disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-hover)] cursor-pointer"
-                    style={{ color: "var(--text-secondary)" }}
-                    title="Previous note"
-                    aria-label="Previous note in space"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </button>
-                  <span
-                    className="text-[11px] font-mono tabular-nums px-1.5"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {currentNoteIndex + 1}/{folderNotes.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (currentNoteIndex < folderNotes.length - 1) {
-                        navigate(
-                          `/app/note/${folderNotes[currentNoteIndex + 1]._id}?folder=${folderId}`
-                        );
-                        window.scrollTo(0, 0);
-                      }
-                    }}
-                    disabled={currentNoteIndex >= folderNotes.length - 1}
-                    className="p-1.5 rounded-r disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-hover)] cursor-pointer"
-                    style={{ color: "var(--text-secondary)" }}
-                    title="Next note"
-                    aria-label="Next note in space"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-
-              {headings.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowTOC((prev) => !prev)}
-                  className="btn-secondary inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5"
-                  style={
-                    showTOC
-                      ? {
-                          background: "var(--bg-selected)",
-                          borderColor: "var(--accent-muted)",
-                          color: "var(--accent)",
-                        }
-                      : undefined
-                  }
-                  title={showTOC ? "Hide Table of Contents" : "Show Table of Contents"}
-                  aria-expanded={showTOC}
-                >
-                  <List className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Outline</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setAudioReaderOpen((prev) => !prev)}
-                className="btn-secondary inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5"
-                style={
-                  audioReaderOpen
-                    ? {
-                        background: "var(--bg-selected)",
-                        borderColor: "var(--accent-muted)",
-                        color: "var(--accent)",
-                      }
-                    : undefined
-                }
-                title="Read note aloud"
-                aria-pressed={audioReaderOpen}
-              >
-                <Volume2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">
-                  {audioReaderOpen ? "Listening" : "Listen"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToggleFavorite}
-                className="p-1.5 rounded-md transition-colors hover:bg-[var(--bg-hover)] cursor-pointer"
-                style={{
-                  background: isFavorite ? "var(--warning-soft)" : "transparent",
-                  color: isFavorite ? "var(--warning)" : "var(--text-secondary)",
-                  border: `1px solid ${isFavorite ? "var(--warning-border)" : "transparent"}`,
-                }}
-                title={isFavorite ? "Remove from starred" : "Star this note"}
-                aria-label={isFavorite ? "Remove from starred" : "Star this note"}
-                aria-pressed={isFavorite}
-              >
-                <Star className="h-4 w-4" fill={isFavorite ? "currentColor" : "none"} />
-              </button>
-
-              <ShareButton
-                type="note"
-                resourceId={note._id}
-                resourceName={note.title}
-                size="default"
-              />
-
+          <nav
+            className="flex items-center gap-1.5 text-xs min-w-0 truncate"
+            style={{ color: "var(--text-muted)" }}
+            aria-label="Breadcrumb"
+          >
+            <Link to="/app" className="hover:text-[var(--accent)] transition-colors flex-shrink-0">
+              Home
+            </Link>
+            <span>/</span>
+            {note.folder ? (
               <Link
-                to={`/app/edit/${note._id}`}
-                className="btn-primary inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5"
+                to={`/app/folder/${note.folder._id}`}
+                className="hover:text-[var(--accent)] transition-colors truncate max-w-[160px]"
               >
-                <Edit className="h-3.5 w-3.5" />
-                <span>Edit</span>
+                {note.folder.name || "Space"}
               </Link>
-            </div>
-          </div>
+            ) : (
+              <span>Unsorted</span>
+            )}
+            <span>/</span>
+            <span
+              className="truncate font-medium"
+              style={{ color: "var(--text-primary)" }}
+            >
+              {note.title}
+            </span>
+          </nav>
+        </div>
 
+        {/* Right: Actions */}
+        <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0">
+          {folderId && folderNotes.length > 1 && (
+            <div
+              className="flex items-center rounded-md mr-1"
+              style={{
+                background: "var(--bg-sunken)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentNoteIndex > 0) {
+                    navigate(
+                      `/app/note/${folderNotes[currentNoteIndex - 1]._id}?folder=${folderId}`
+                    );
+                    window.scrollTo(0, 0);
+                  }
+                }}
+                disabled={currentNoteIndex <= 0}
+                className="p-1.5 rounded-l disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-hover)] cursor-pointer"
+                style={{ color: "var(--text-secondary)" }}
+                title="Previous note"
+                aria-label="Previous note in space"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <span
+                className="text-[11px] font-mono tabular-nums px-1.5"
+                style={{ color: "var(--text-muted)" }}
+              >
+                {currentNoteIndex + 1}/{folderNotes.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentNoteIndex < folderNotes.length - 1) {
+                    navigate(
+                      `/app/note/${folderNotes[currentNoteIndex + 1]._id}?folder=${folderId}`
+                    );
+                    window.scrollTo(0, 0);
+                  }
+                }}
+                disabled={currentNoteIndex >= folderNotes.length - 1}
+                className="p-1.5 rounded-r disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--bg-hover)] cursor-pointer"
+                style={{ color: "var(--text-secondary)" }}
+                title="Next note"
+                aria-label="Next note in space"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          {headings.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowTOC((prev) => !prev)}
+              className="btn-secondary inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5"
+              style={
+                showTOC
+                  ? {
+                      background: "var(--bg-selected)",
+                      borderColor: "var(--accent-muted)",
+                      color: "var(--accent)",
+                    }
+                  : undefined
+              }
+              title={showTOC ? "Hide Table of Contents" : "Show Table of Contents"}
+              aria-expanded={showTOC}
+            >
+              <List className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Outline</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setAudioReaderOpen((prev) => !prev)}
+            className="btn-secondary inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5"
+            style={
+              audioReaderOpen
+                ? {
+                    background: "var(--bg-selected)",
+                    borderColor: "var(--accent-muted)",
+                    color: "var(--accent)",
+                  }
+                : undefined
+            }
+            title="Read note aloud"
+            aria-pressed={audioReaderOpen}
+          >
+            <Volume2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {audioReaderOpen ? "Listening" : "Listen"}
+            </span>
+          </button>
+
+          {/* Confluence Page Width Toggle (Full vs Compact) */}
+          <button
+            type="button"
+            onClick={togglePageWidth}
+            className="hidden md:inline-flex p-1.5 rounded-md transition-colors hover:bg-[var(--bg-hover)] cursor-pointer"
+            style={{
+              color: isFullWidth ? "var(--accent)" : "var(--text-secondary)",
+              border: "1px solid var(--border-default)",
+              background: isFullWidth ? "var(--bg-selected)" : "var(--bg-card)",
+            }}
+            title={isFullWidth ? "Switch to compact reading width" : "Switch to full width"}
+            aria-label={isFullWidth ? "Switch to compact reading width" : "Switch to full width"}
+          >
+            {isFullWidth ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            className="p-1.5 rounded-md transition-colors hover:bg-[var(--bg-hover)] cursor-pointer"
+            style={{
+              background: isFavorite ? "var(--warning-soft)" : "var(--bg-card)",
+              color: isFavorite ? "var(--warning)" : "var(--text-secondary)",
+              border: `1px solid ${isFavorite ? "var(--warning-border)" : "var(--border-default)"}`,
+            }}
+            title={isFavorite ? "Remove from starred" : "Star this note"}
+            aria-label={isFavorite ? "Remove from starred" : "Star this note"}
+            aria-pressed={isFavorite}
+          >
+            <Star className="h-4 w-4" fill={isFavorite ? "currentColor" : "none"} />
+          </button>
+
+          <ShareButton
+            type="note"
+            resourceId={note._id}
+            resourceName={note.title}
+            size="default"
+          />
+
+          <Link
+            to={`/app/edit/${note._id}`}
+            className="btn-primary inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5"
+          >
+            <Edit className="h-3.5 w-3.5" />
+            <span>Edit</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Main Left-Aligned Confluence Content Area */}
+      <div
+        className={`w-full px-5 sm:px-8 lg:px-10 pt-7 ${
+          audioReaderOpen ? "pb-36" : "pb-20"
+        } flex gap-10 items-start`}
+      >
+        <article
+          className={`flex-1 min-w-0 ${isFullWidth ? "max-w-none" : "max-w-[820px]"}`}
+        >
           {/* Wiki Page Title */}
           <header className="mb-7 pb-5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
             <h1
               className="font-bold tracking-tight leading-[1.2] mb-3.5"
               style={{
-                fontSize: "clamp(1.65rem, 3.8vw, 2.25rem)",
+                fontSize: "clamp(1.65rem, 3.2vw, 2.25rem)",
                 color: "var(--text-primary)",
               }}
             >
@@ -488,7 +536,7 @@ export default function NoteViewer() {
                   <span>{note.folder.name || "Space"}</span>
                 </Link>
               )}
-              <ReadingStatsBadge content={note.content} className="ml-auto" />
+              <ReadingStatsBadge content={note.content} className="sm:ml-auto" />
             </div>
           </header>
 
@@ -603,7 +651,7 @@ export default function NoteViewer() {
           )}
         </article>
 
-        {/* Docked Right Rail TOC (Wide Desktops >=1400px) */}
+        {/* Docked Right Rail TOC (Desktops >=1200px) */}
         {isDockedTOC && (
           <aside
             className="w-60 flex-shrink-0 sticky top-[104px] max-h-[calc(100vh-124px)] overflow-y-auto pl-4"
@@ -652,7 +700,7 @@ export default function NoteViewer() {
         )}
       </div>
 
-      {/* Universal Slide-Over TOC Drawer (works cleanly on laptops, tablets & mobile!) */}
+      {/* Slide-Over TOC Drawer (Tablets, Mobile & narrow windows) */}
       {isDrawerTOC && (
         <>
           <div
