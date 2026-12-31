@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   Presentation,
   Upload,
-  ChevronDown,
   X,
   Check,
   Download,
@@ -465,37 +464,28 @@ export default function FolderView() {
             />
           </div>
 
-          {/* Single-caret custom Sort select */}
-          <div className="relative flex-shrink-0">
-            <select
-              value={`${sortBy}-${sortOrder}`}
-              onChange={(e) => {
-                const [by, order] = e.target.value.split("-");
-                setSortBy(by);
-                setSortOrder(order);
-              }}
-              aria-label="Sort notes"
-              className="h-8 pl-2.5 pr-7 rounded-md text-xs font-medium cursor-pointer focus:outline-none"
-              style={{
-                appearance: "none",
-                WebkitAppearance: "none",
-                MozAppearance: "none",
-                backgroundColor: "var(--bg-card)",
-                border: "1px solid var(--border-default)",
-                color: "var(--text-primary)",
-              }}
-            >
-              <option value="createdAt-desc">Newest</option>
-              <option value="createdAt-asc">Oldest</option>
-              <option value="title-asc">Title A–Z</option>
-              <option value="title-desc">Title Z–A</option>
-              <option value="updatedAt-desc">Updated</option>
-            </select>
-            <ChevronDown
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none"
-              style={{ color: "var(--text-muted)" }}
-            />
-          </div>
+          {/* Single-caret native Sort select (aligned with Filter input) */}
+          <select
+            value={`${sortBy}-${sortOrder}`}
+            onChange={(e) => {
+              const [by, order] = e.target.value.split("-");
+              setSortBy(by);
+              setSortOrder(order);
+            }}
+            aria-label="Sort notes"
+            className="h-8 px-2.5 rounded-md text-xs font-medium cursor-pointer focus:outline-none flex-shrink-0"
+            style={{
+              backgroundColor: "var(--bg-card)",
+              border: "1px solid var(--border-default)",
+              color: "var(--text-primary)",
+            }}
+          >
+            <option value="createdAt-desc">Newest</option>
+            <option value="createdAt-asc">Oldest</option>
+            <option value="title-asc">Title A–Z</option>
+            <option value="title-desc">Title Z–A</option>
+            <option value="updatedAt-desc">Updated</option>
+          </select>
 
           {/* Grid / List Toggle */}
           <div

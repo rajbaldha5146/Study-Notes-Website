@@ -275,7 +275,7 @@ export default function EditNote() {
 
         {viewMode !== "edit" && (
           <div
-            className={`h-full overflow-y-auto p-5 sm:p-8 prose ${
+            className={`h-full overflow-y-auto p-5 sm:p-8 prose max-w-none w-full ${
               viewMode === "split" ? "border-t lg:border-t-0 lg:border-l" : ""
             }`}
             style={{

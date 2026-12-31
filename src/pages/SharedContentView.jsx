@@ -686,7 +686,7 @@ function SharedNoteViewer({ content, folderName }) {
 
       {/* Note Content — Read-Only Prose with full markdown & copy buttons */}
       <div className="note-viewer">
-        <div className="prose max-w-none">
+        <div className="prose max-w-none w-full">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             rehypePlugins={[rehypeHighlight, rehypeRaw]}

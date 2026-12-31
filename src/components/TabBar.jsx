@@ -204,6 +204,12 @@ export default function TabBar() {
                         type="text"
                         value={tabQuery}
                         onChange={(e) => setTabQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            setOverflowOpen(false);
+                          }
+                        }}
                         placeholder="Filter open tabs..."
                         autoFocus
                         className="w-full h-7 pl-8 pr-2 text-xs rounded focus:outline-none"

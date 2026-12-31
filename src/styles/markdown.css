@@ -9,7 +9,8 @@
   color: var(--text-prose);
   font-size: 0.9375rem;
   line-height: 1.7;
-  max-width: none;
+  max-width: none !important;
+  width: 100%;
 }
 
 /* Suppress Tailwind Typography's literal backtick pseudo-elements */

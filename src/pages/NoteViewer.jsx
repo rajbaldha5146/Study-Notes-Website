@@ -90,13 +90,13 @@ export default function NoteViewer() {
   const [isWideForDockedTOC, setIsWideForDockedTOC] = useState(
     () => window.innerWidth >= 1200
   );
-  // Confluence-style page width toggle (defaults to wide left-aligned!)
+  // Confluence / ChatGPT-style centered reading column by default (toggleable to Full Width)
   const [isFullWidth, setIsFullWidth] = useState(() => {
     try {
-      const saved = localStorage.getItem("notemaster_page_width");
-      return saved ? saved === "full" : true;
+      const saved = localStorage.getItem("notemaster_page_width_v2");
+      return saved === "full";
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -106,7 +106,7 @@ export default function NoteViewer() {
     setIsFullWidth((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem("notemaster_page_width", next ? "full" : "compact");
+        localStorage.setItem("notemaster_page_width_v2", next ? "full" : "centered");
       } catch {
         // ignore
       }
@@ -492,14 +492,16 @@ export default function NoteViewer() {
         </div>
       </div>
 
-      {/* Main Left-Aligned Confluence Content Area */}
+      {/* Main Centered Reading Area (ChatGPT / Gemini calm centered column) */}
       <div
         className={`w-full px-5 sm:px-8 lg:px-10 pt-7 ${
           audioReaderOpen ? "pb-36" : "pb-20"
-        } flex gap-10 items-start`}
+        } flex gap-10 items-start ${isFullWidth ? "" : "justify-center"}`}
       >
         <article
-          className={`flex-1 min-w-0 ${isFullWidth ? "max-w-none" : "max-w-[820px]"}`}
+          className={`flex-1 min-w-0 w-full ${
+            isFullWidth ? "max-w-none" : "max-w-[820px]"
+          }`}
         >
           {/* Wiki Page Title */}
           <header className="mb-7 pb-5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
@@ -541,7 +543,7 @@ export default function NoteViewer() {
           </header>
 
           {/* Markdown Body */}
-          <div className="prose">
+          <div className="prose max-w-none w-full">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               rehypePlugins={[rehypeHighlight, rehypeRaw]}

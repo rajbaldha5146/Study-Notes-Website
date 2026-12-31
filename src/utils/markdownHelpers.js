@@ -16,8 +16,9 @@ export function stripMarkdown(md) {
     .replace(/<[^>]+>/g, "")
     // Remove inline code backticks
     .replace(/`([^`]+)`/g, "$1")
-    // Remove headings (# Heading)
+    // Remove headings (# Heading, including mid-line if text was pre-collapsed)
     .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\s#{1,6}\s+/g, " ")
     // Remove images ![alt](url)
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     // Remove links [text](url)
