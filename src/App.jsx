@@ -20,7 +20,6 @@ import TrashView from "./pages/TrashView";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import MobileAppPage from "./pages/MobileAppPage";
-import AppDownloadToast from "./components/AppDownloadToast";
 
 export default function App() {
   return (
@@ -30,7 +29,6 @@ export default function App() {
           <FolderProvider>
             <Router>
               <TabProvider>
-                <AppDownloadToast />
                 <Routes>
                 {/* Public routes */}
                 <Route
@@ -128,7 +126,7 @@ export default function App() {
                     background: "var(--bg-elevated)",
                     color: "var(--text-primary)",
                     border: "1px solid var(--border-default)",
-                    borderRadius: "10px",
+                    borderRadius: "6px",
                     padding: "10px 14px",
                     fontSize: "13px",
                     fontWeight: "500",

@@ -92,7 +92,7 @@ export default function SaveToAccountModal({
         name: sanitizedName,
         parentFolder: selectedFolderId,
         icon: "📁",
-        color: "#e09050",
+        color: "#0C66E4",
       });
       
       toast.success("Folder created!");
@@ -122,8 +122,8 @@ export default function SaveToAccountModal({
           className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors`}
           style={{
             paddingLeft: `${12 + depth * 16}px`,
-            background: isSelected ? "rgba(224, 144, 80, 0.12)" : "transparent",
-            border: isSelected ? "1px solid rgba(224, 144, 80, 0.3)" : "1px solid transparent",
+            background: isSelected ? "var(--bg-selected)" : "transparent",
+            border: isSelected ? "1px solid var(--accent-muted)" : "1px solid transparent",
           }}
           onClick={() => setSelectedFolderId(folder._id)}
           onMouseEnter={(e) => {
@@ -169,8 +169,8 @@ export default function SaveToAccountModal({
   if (saveResult) {
     return createPortal(
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
-        style={{ background: "rgba(18, 15, 13, 0.75)" }}
+        className="fixed inset-0 flex items-center justify-center p-4 backdrop-blur-[2px]"
+        style={{ zIndex: "var(--z-modal)", background: "var(--backdrop-bg)" }}
         onClick={onClose}
       >
         <div
@@ -207,8 +207,8 @@ export default function SaveToAccountModal({
             <div
               className="rounded-xl p-5 text-center"
               style={{
-                background: "rgba(124, 179, 128, 0.08)",
-                border: "1px solid rgba(124, 179, 128, 0.2)",
+                background: "var(--success-soft)",
+                border: "1px solid var(--success-border)",
               }}
             >
               <Check className="h-10 w-10 mx-auto mb-2" style={{ color: "var(--success)" }} />
@@ -244,8 +244,8 @@ export default function SaveToAccountModal({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
-      style={{ background: "rgba(18, 15, 13, 0.75)" }}
+      className="fixed inset-0 flex items-center justify-center p-4 backdrop-blur-[2px]"
+      style={{ zIndex: "var(--z-modal)", background: "var(--backdrop-bg)" }}
       onClick={onClose}
     >
       <div
@@ -319,7 +319,7 @@ export default function SaveToAccountModal({
                 <div
                   className="flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors"
                   style={{
-                    background: selectedFolderId === null ? "rgba(224, 144, 80, 0.12)" : "transparent",
+                    background: selectedFolderId === null ? "var(--bg-selected)" : "transparent",
                     borderBottom: "1px solid var(--border-subtle)",
                   }}
                   onClick={() => setSelectedFolderId(null)}

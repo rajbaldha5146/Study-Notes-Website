@@ -75,14 +75,24 @@ export default function ShareModal({ type, resourceId, resourceName, onClose }) 
     });
   };
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
-      style={{ background: "rgba(18, 15, 13, 0.75)" }}
+      className="fixed inset-0 flex items-center justify-center p-4 backdrop-blur-[2px]"
+      style={{ zIndex: "var(--z-modal)", background: "var(--backdrop-bg)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-xl overflow-hidden animate-fade-in shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-md rounded-lg overflow-hidden animate-scale-up"
         style={{
           background: "var(--bg-elevated)",
           border: "1px solid var(--border-default)",
@@ -102,17 +112,11 @@ export default function ShareModal({ type, resourceId, resourceName, onClose }) 
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 rounded hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
             style={{ color: "var(--text-muted)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = "var(--text-primary)";
-              e.currentTarget.style.background = "var(--bg-hover)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = "var(--text-muted)";
-              e.currentTarget.style.background = "transparent";
-            }}
+            aria-label="Close share dialog"
           >
             <X className="h-4 w-4" />
           </button>

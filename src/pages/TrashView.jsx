@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Trash2,
   RotateCcw,
@@ -19,10 +19,15 @@ import {
 } from "../services/api";
 import Loader from "../components/Loader";
 import ConfirmModal from "../components/ConfirmModal";
+import { useTabs } from "../contexts/TabContext";
+import { useFolders } from "../contexts/FolderContext";
+import { stripMarkdown, removeRecentNotes } from "../utils/markdownHelpers";
 import toast from "react-hot-toast";
 
 export default function TrashView() {
-  const navigate = useNavigate();
+  const { removeTabsByIds } = useTabs();
+  const { refreshFolders } = useFolders();
+
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -38,7 +43,7 @@ export default function TrashView() {
     try {
       setLoading(true);
       const data = await getTrashNotes();
-      setNotes(data);
+      setNotes(Array.isArray(data) ? data : []);
       setSelectedIds([]);
     } catch (error) {
       console.error("Failed to load trash:", error);
@@ -59,19 +64,17 @@ export default function TrashView() {
   };
 
   const handleSelectAll = () => {
-    if (selectedIds.length === notes.length) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(notes.map((n) => n._id));
-    }
+    if (selectedIds.length === notes.length) setSelectedIds([]);
+    else setSelectedIds(notes.map((n) => n._id));
   };
 
   const handleSingleRestore = async (id, title) => {
     try {
       await restoreNote(id);
       toast.success(`Restored "${title}"`);
+      refreshFolders();
       await fetchTrash();
-    } catch (error) {
+    } catch {
       toast.error("Failed to restore note");
     }
   };
@@ -79,15 +82,17 @@ export default function TrashView() {
   const handleSingleDelete = (id, title) => {
     setConfirmModal({
       isOpen: true,
-      title: "Permanently Delete Note?",
-      message: `Are you sure you want to permanently delete "${title}"? This action CANNOT be undone.`,
+      title: "Permanently delete note?",
+      message: `Are you sure you want to permanently delete "${title}"? This action cannot be undone.`,
       confirmText: "Delete Permanently",
       onConfirm: async () => {
         try {
           await permanentDeleteNote(id);
+          removeTabsByIds(id);
+          removeRecentNotes(id);
           toast.success("Note permanently deleted");
           await fetchTrash();
-        } catch (error) {
+        } catch {
           toast.error("Failed to delete note");
         }
       },
@@ -98,9 +103,10 @@ export default function TrashView() {
     if (selectedIds.length === 0) return;
     try {
       await restoreBulkNotes(selectedIds);
-      toast.success(`Restored ${selectedIds.length} note(s)`);
+      toast.success(`Restored ${selectedIds.length} ${selectedIds.length === 1 ? "note" : "notes"}`);
+      refreshFolders();
       await fetchTrash();
-    } catch (error) {
+    } catch {
       toast.error("Failed to restore selected notes");
     }
   };
@@ -109,15 +115,19 @@ export default function TrashView() {
     if (selectedIds.length === 0) return;
     setConfirmModal({
       isOpen: true,
-      title: "Permanently Delete Selected Notes?",
-      message: `Are you sure you want to permanently delete ${selectedIds.length} selected note(s)? This action CANNOT be undone.`,
+      title: "Permanently delete selected notes?",
+      message: `Are you sure you want to permanently delete ${selectedIds.length} selected ${
+        selectedIds.length === 1 ? "note" : "notes"
+      }? This action cannot be undone.`,
       confirmText: "Delete Permanently",
       onConfirm: async () => {
         try {
           await deleteBulkNotes(selectedIds);
+          removeTabsByIds(selectedIds);
+          removeRecentNotes(selectedIds);
           toast.success(`Permanently deleted ${selectedIds.length} note(s)`);
           await fetchTrash();
-        } catch (error) {
+        } catch {
           toast.error("Failed to delete selected notes");
         }
       },
@@ -128,15 +138,18 @@ export default function TrashView() {
     if (notes.length === 0) return;
     setConfirmModal({
       isOpen: true,
-      title: "Empty Trash Bin?",
-      message: "Are you sure you want to permanently delete ALL notes in trash? This action CANNOT be undone.",
+      title: "Empty Trash?",
+      message: "Are you sure you want to permanently delete all notes in Trash? This action cannot be undone.",
       confirmText: "Empty Trash",
       onConfirm: async () => {
         try {
+          const allIds = notes.map((n) => n._id);
           await emptyTrash();
+          removeTabsByIds(allIds);
+          removeRecentNotes(allIds);
           toast.success("Trash emptied");
           await fetchTrash();
-        } catch (error) {
+        } catch {
           toast.error("Failed to empty trash");
         }
       },
@@ -154,40 +167,38 @@ export default function TrashView() {
   const allSelected = notes.length > 0 && selectedIds.length === notes.length;
 
   return (
-    <div className="page-container py-8 animate-fade-in">
-      {/* Header */}
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate("/app")}
-            className="btn-ghost flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Dashboard</span>
-          </button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1
-                className="text-xl sm:text-2xl font-bold tracking-tight"
-                style={{
-                  color: "var(--text-primary)",
-                  fontFamily: "'Source Serif 4', Georgia, serif",
-                }}
-              >
-                Recycle Bin
-              </h1>
-              <span className="badge badge-neutral text-xs">{notes.length}</span>
-            </div>
-            <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
-              Items in trash can be restored or purged permanently.
-            </p>
+    <div className="page-container py-7 pb-16 animate-fade-in">
+      <nav className="flex items-center gap-1.5 text-xs mb-4" style={{ color: "var(--text-muted)" }}>
+        <Link to="/app" className="hover:text-[var(--accent)] transition-colors">
+          Home
+        </Link>
+        <span>/</span>
+        <span className="font-medium" style={{ color: "var(--text-primary)" }}>
+          Trash
+        </span>
+      </nav>
+
+      <div
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-6"
+        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      >
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+              Trash
+            </h1>
+            <span className="badge badge-neutral">{notes.length}</span>
           </div>
+          <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
+            Restore deleted notes back to their original spaces, or purge them permanently.
+          </p>
         </div>
 
         {notes.length > 0 && (
           <button
+            type="button"
             onClick={handleEmptyTrash}
-            className="btn-danger flex items-center gap-2 text-xs font-semibold self-start sm:self-auto"
+            className="btn-danger inline-flex items-center gap-1.5 text-xs font-semibold self-start sm:self-auto"
           >
             <AlertTriangle className="h-3.5 w-3.5" />
             <span>Empty Trash</span>
@@ -195,19 +206,19 @@ export default function TrashView() {
         )}
       </div>
 
-      {/* Bulk Action Toolbar */}
       {notes.length > 0 && (
         <div
-          className="p-3.5 rounded-xl mb-6 flex flex-wrap items-center justify-between gap-4"
+          className="px-3.5 py-2.5 rounded-lg mb-5 flex flex-wrap items-center justify-between gap-3"
           style={{
-            background: "var(--bg-surface)",
+            background: "var(--bg-sunken)",
             border: "1px solid var(--border-subtle)",
           }}
         >
           <button
+            type="button"
             onClick={handleSelectAll}
-            className="flex items-center gap-2 text-xs font-medium transition-colors cursor-pointer"
-            style={{ color: "var(--text-secondary)" }}
+            className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer"
+            style={{ color: "var(--text-primary)" }}
           >
             {allSelected ? (
               <CheckSquare className="h-4 w-4" style={{ color: "var(--accent)" }} />
@@ -221,62 +232,65 @@ export default function TrashView() {
 
           {selectedIds.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-medium mr-1 font-mono" style={{ color: "var(--text-muted)" }}>
+              <span className="text-xs font-mono tabular-nums" style={{ color: "var(--text-muted)" }}>
                 {selectedIds.length} selected
               </span>
               <button
+                type="button"
                 onClick={handleBulkRestore}
-                className="btn-primary flex items-center gap-1.5 text-xs px-3 py-1.5 font-semibold"
+                className="btn-primary inline-flex items-center gap-1.5 text-xs px-3 py-1.5 font-semibold"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Restore</span>
               </button>
               <button
+                type="button"
                 onClick={handleBulkDelete}
-                className="btn-danger flex items-center gap-1.5 text-xs px-3 py-1.5 font-semibold"
+                className="btn-danger inline-flex items-center gap-1.5 text-xs px-3 py-1.5 font-semibold"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>Purge</span>
+                <span>Delete Permanently</span>
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* Trash Note Cards */}
       {notes.length === 0 ? (
         <div className="empty-state">
           <Trash2 className="h-8 w-8 mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
-          <h3 className="empty-state-title">Recycle Bin is Empty</h3>
+          <h3 className="empty-state-title">Trash is empty</h3>
           <p className="empty-state-description">
-            Deleted notes will appear here so you can recover them anytime.
+            Deleted notes will appear here so you can restore them anytime.
           </p>
-          <Link to="/app" className="btn-primary inline-flex items-center gap-2 text-xs">
-            Return to Dashboard
+          <Link to="/app" className="btn-primary inline-flex items-center gap-1.5 text-xs">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Overview</span>
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {notes.map((note) => {
             const isSelected = selectedIds.includes(note._id);
+            const excerpt = stripMarkdown(note.content || "").substring(0, 130);
             return (
               <div
                 key={note._id}
-                className="card card-hover p-5 relative group flex flex-col justify-between"
+                className="card p-4 flex flex-col justify-between group transition-colors"
                 style={{
-                  background: isSelected ? "var(--bg-elevated)" : "var(--bg-card)",
+                  background: isSelected ? "var(--bg-selected)" : "var(--bg-card)",
                   borderColor: isSelected ? "var(--accent)" : "var(--border-subtle)",
-                  boxShadow: isSelected ? "0 0 0 1px var(--accent)" : "none",
                 }}
               >
                 <div>
-                  {/* Card Header */}
-                  <div className="flex items-start justify-between gap-3 mb-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <button
+                        type="button"
                         onClick={() => handleToggleSelect(note._id)}
-                        className="cursor-pointer"
+                        className="cursor-pointer flex-shrink-0"
                         style={{ color: isSelected ? "var(--accent)" : "var(--text-muted)" }}
+                        aria-label={isSelected ? `Deselect ${note.title}` : `Select ${note.title}`}
                       >
                         {isSelected ? (
                           <CheckSquare className="h-4 w-4" />
@@ -284,51 +298,58 @@ export default function TrashView() {
                           <Square className="h-4 w-4" />
                         )}
                       </button>
-                      <h3 className="font-bold text-sm truncate" style={{ color: "var(--text-primary)" }}>
+                      <h3 className="font-semibold text-sm truncate" style={{ color: "var(--text-primary)" }}>
                         {note.title}
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                    <div className="flex items-center gap-0.5 flex-shrink-0">
                       <button
+                        type="button"
                         onClick={() => handleSingleRestore(note._id, note.title)}
-                        className="p-1 rounded hover:bg-white/10 transition-colors"
+                        className="p-1 rounded hover:bg-[var(--success-soft)] transition-colors cursor-pointer"
                         style={{ color: "var(--success)" }}
-                        title="Restore Note"
+                        title="Restore note"
+                        aria-label={`Restore ${note.title}`}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleSingleDelete(note._id, note.title)}
-                        className="p-1 rounded hover:bg-red-500/10 transition-colors"
+                        className="p-1 rounded hover:bg-[var(--danger-soft)] transition-colors cursor-pointer"
                         style={{ color: "var(--danger)" }}
-                        title="Delete Permanently"
+                        title="Delete permanently"
+                        aria-label={`Permanently delete ${note.title}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Excerpt */}
                   <p
-                    className="text-xs line-clamp-2 mb-4 leading-relaxed"
-                    style={{ color: "var(--text-muted)" }}
+                    className="text-xs line-clamp-2 mb-3.5 leading-relaxed"
+                    style={{ color: "var(--text-secondary)" }}
                   >
-                    {note.content ? note.content.substring(0, 120).replace(/[#*`_]/g, "") : "No content"}
+                    {excerpt ? `${excerpt}${excerpt.length >= 130 ? "…" : ""}` : "No content"}
                   </p>
                 </div>
 
-                {/* Footer Metadata */}
                 <div
-                  className="flex items-center justify-between text-xs pt-3"
-                  style={{ borderTop: "1px solid var(--border-subtle)", color: "var(--text-faint)" }}
+                  className="flex items-center justify-between text-[11px] pt-2.5"
+                  style={{
+                    borderTop: "1px solid var(--border-subtle)",
+                    color: "var(--text-muted)",
+                  }}
                 >
-                  {note.folder && (
-                    <span className="badge badge-neutral text-[10px]">
+                  {note.folder ? (
+                    <span className="badge badge-neutral">
                       {note.folder.icon || "📁"} {note.folder.name}
                     </span>
+                  ) : (
+                    <span />
                   )}
-                  <span className="flex items-center gap-1 text-[11px] font-mono">
+                  <span className="inline-flex items-center gap-1 tabular-nums">
                     <Calendar className="h-3 w-3" />
                     {new Date(note.deletedAt || note.updatedAt).toLocaleDateString()}
                   </span>
@@ -339,7 +360,6 @@ export default function TrashView() {
         </div>
       )}
 
-      {/* Confirmation Modal */}
       <ConfirmModal
         isOpen={confirmModal.isOpen}
         title={confirmModal.title}

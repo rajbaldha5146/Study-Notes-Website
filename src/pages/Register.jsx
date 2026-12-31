@@ -1,5 +1,6 @@
 import React from "react";
-import { Navigate, useNavigate, useLocation } from "react-router-dom";
+import { Navigate, useNavigate, useLocation, Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import RegisterForm from "../components/auth/RegisterForm";
 import Loader from "../components/Loader";
 import { useAuth } from "../contexts/AuthContext";
@@ -12,8 +13,8 @@ const Register = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-base)" }}>
-        <Loader type="spinner" />
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-sunken)" }}>
+        <Loader variant="spinner" className="h-6 w-6" />
       </div>
     );
   }
@@ -27,27 +28,23 @@ const Register = () => {
   const handleRegistrationSuccess = () => {
     const pendingShare = consumePendingShareRedirect();
     const redirectTo = location.state?.from?.pathname || pendingShare || "/app";
-    setTimeout(() => {
-      navigate(redirectTo, { replace: true });
-    }, 2000);
+    setTimeout(() => navigate(redirectTo, { replace: true }), 1200);
   };
 
   return (
     <div
-      className="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
-      style={{ background: "var(--bg-base)" }}
+      className="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative"
+      style={{ background: "var(--bg-sunken)" }}
     >
-      {/* Subtle warm ember ambient glow */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        aria-hidden="true"
-        style={{
-          background: "radial-gradient(ellipse 60% 40% at 50% 15%, rgba(224, 144, 80, 0.08), transparent 70%)",
-        }}
-      />
-      <div style={{ position: "relative", zIndex: 1 }}>
-        <RegisterForm onSuccess={handleRegistrationSuccess} />
-      </div>
+      <Link
+        to="/"
+        className="absolute top-5 left-5 btn-ghost inline-flex items-center gap-1.5 text-xs"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        <span>Back to home</span>
+      </Link>
+
+      <RegisterForm onSuccess={handleRegistrationSuccess} />
     </div>
   );
 };

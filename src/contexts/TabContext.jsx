@@ -211,6 +211,12 @@ export const TabProvider = ({ children }) => {
     setActiveTabId(keepId);
   }, []);
 
+  // Remove one or more tabs by ID (e.g. after deleting/trashing a note)
+  const removeTabsByIds = useCallback((idsToRemove) => {
+    const idSet = new Set(Array.isArray(idsToRemove) ? idsToRemove : [idsToRemove]);
+    setTabs((prevTabs) => prevTabs.filter((t) => !idSet.has(t.id)));
+  }, []);
+
   // Global Keyboard Shortcuts: Alt+W / Alt+Q to close active tab (avoid browser Ctrl+W conflict)
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -264,6 +270,7 @@ export const TabProvider = ({ children }) => {
         closeActiveTab,
         closeAllTabs,
         closeOtherTabs,
+        removeTabsByIds,
       }}
     >
       {children}

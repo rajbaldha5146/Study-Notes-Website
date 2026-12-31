@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { createFolder } from "../services/api";
@@ -12,8 +12,8 @@ const folderIcons = [
 ];
 
 const folderColors = [
-  "#e09050", "#d9886a", "#d4a947", "#7cb380",
-  "#58a6ff", "#b084cc", "#d95b4e", "#8a5a30",
+  "#0C66E4", "#579DFF", "#22A06B", "#6E5DC6",
+  "#206A83", "#AE4787", "#C9372C", "#626F86",
 ];
 
 export default function CreateFolderModal({
@@ -26,96 +26,95 @@ export default function CreateFolderModal({
     name: "",
     description: "",
     icon: "📁",
-    color: "#e09050",
+    color: "#0C66E4",
     parentFolder: parentId,
   });
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     const sanitizedName = sanitizeName(formData.name);
-
     if (!sanitizedName.trim()) {
-      toast.error("Folder name is required");
+      toast.error("Space name is required");
       return;
     }
 
     setLoading(true);
     try {
-      const folderData = {
+      const newFolder = await createFolder({
         ...formData,
         name: sanitizedName,
         description: formData.description.trim(),
-      };
-
-      const newFolder = await createFolder(folderData);
-      toast.success("Folder created!");
+      });
+      toast.success("Space created!");
       refreshFolders();
-      onFolderCreated(newFolder);
+      onFolderCreated?.(newFolder);
     } catch (error) {
       console.error("Failed to create folder:", error);
-      toast.error(error.response?.data?.message || "Failed to create folder");
+      toast.error(error.response?.data?.message || "Failed to create space");
     } finally {
       setLoading(false);
     }
   };
 
-  const modalContent = (
+  return createPortal(
     <div
-      className="fixed inset-0 flex items-center justify-center z-50 p-4 animate-fade-in backdrop-blur-sm"
+      className="fixed inset-0 flex items-center justify-center p-4 backdrop-blur-[2px] animate-fade-in"
       style={{
-        background: "rgba(0, 0, 0, 0.75)",
+        zIndex: "var(--z-modal)",
+        background: "var(--backdrop-bg)",
       }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-xl shadow-2xl overflow-hidden transition-all"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-space-title"
+        className="w-full max-w-md rounded-lg overflow-hidden animate-scale-up"
         style={{
-          background: "var(--bg-surface)",
+          background: "var(--bg-elevated)",
           border: "1px solid var(--border-default)",
+          boxShadow: "var(--shadow-modal)",
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div
           className="flex items-center justify-between px-5 py-3.5"
           style={{ borderBottom: "1px solid var(--border-subtle)" }}
         >
-          <h3 className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>
-            Create New Folder
+          <h3 id="create-space-title" className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>
+            {parentId ? "Create Subspace" : "Create New Space"}
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg transition-colors cursor-pointer"
+            className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
             style={{ color: "var(--text-muted)" }}
-            onMouseEnter={e => {
-              e.currentTarget.style.color = "var(--text-primary)";
-              e.currentTarget.style.background = "var(--bg-elevated)";
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.color = "var(--text-muted)";
-              e.currentTarget.style.background = "transparent";
-            }}
+            aria-label="Close dialog"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--text-secondary)" }}>
-              Folder Name
+              Space Name
             </label>
             <input
               type="text"
               value={formData.name}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="input text-xs"
-              placeholder="e.g. Design Systems, React Architecture"
+              placeholder="e.g. System Design, React Architecture"
               autoFocus
               required
             />
@@ -123,15 +122,13 @@ export default function CreateFolderModal({
 
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--text-secondary)" }}>
-              Description <span className="font-normal opacity-60">(Optional)</span>
+              Description <span className="font-normal" style={{ color: "var(--text-muted)" }}>(Optional)</span>
             </label>
             <textarea
               value={formData.description}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               className="input text-xs resize-none"
-              placeholder="Brief summary of notes in this notebook"
+              placeholder="Short summary of notes in this space"
               rows={2}
             />
           </div>
@@ -141,67 +138,69 @@ export default function CreateFolderModal({
               Icon
             </label>
             <div className="grid grid-cols-8 gap-1.5">
-              {folderIcons.map((icon) => (
-                <button
-                  key={icon}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, icon })}
-                  className="p-1.5 text-base rounded-lg border transition-all cursor-pointer flex items-center justify-center"
-                  style={{
-                    background: formData.icon === icon ? "rgba(224, 144, 80, 0.18)" : "var(--bg-elevated)",
-                    borderColor: formData.icon === icon ? "var(--accent)" : "var(--border-subtle)",
-                    transform: formData.icon === icon ? "scale(1.08)" : "none",
-                  }}
-                >
-                  {icon}
-                </button>
-              ))}
+              {folderIcons.map((icon) => {
+                const active = formData.icon === icon;
+                return (
+                  <button
+                    key={icon}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, icon })}
+                    className="p-1.5 text-base rounded border transition-colors cursor-pointer flex items-center justify-center"
+                    style={{
+                      background: active ? "var(--bg-selected)" : "var(--bg-card)",
+                      borderColor: active ? "var(--accent)" : "var(--border-subtle)",
+                    }}
+                    aria-label={`Select icon ${icon}`}
+                    aria-pressed={active}
+                  >
+                    {icon}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--text-secondary)" }}>
-              Color Tag
+              Accent Color
             </label>
             <div className="flex flex-wrap gap-2">
-              {folderColors.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, color })}
-                  className="w-6 h-6 rounded-full transition-transform cursor-pointer"
-                  style={{
-                    backgroundColor: color,
-                    border: formData.color === color ? "2px solid #ffffff" : "2px solid transparent",
-                    boxShadow: formData.color === color ? "0 0 0 2px " + color : "none",
-                    transform: formData.color === color ? "scale(1.15)" : "none",
-                  }}
-                />
-              ))}
+              {folderColors.map((color) => {
+                const active = formData.color === color;
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, color })}
+                    className="w-6 h-6 rounded-full cursor-pointer transition-transform"
+                    style={{
+                      backgroundColor: color,
+                      boxShadow: active ? `0 0 0 2px var(--bg-elevated), 0 0 0 4px ${color}` : "none",
+                      transform: active ? "scale(1.1)" : "none",
+                    }}
+                    aria-label={`Select color ${color}`}
+                    aria-pressed={active}
+                  />
+                );
+              })}
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="flex justify-end gap-2.5 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-secondary text-xs px-4 py-2"
-            >
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary text-xs px-4 py-2">
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || !formData.name.trim()}
-              className="btn-primary text-xs px-5 py-2 font-semibold"
+              className="btn-primary text-xs px-4 py-2 font-semibold"
             >
-              {loading ? "Creating..." : "Create Folder"}
+              {loading ? "Creating..." : "Create Space"}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
-
-  return createPortal(modalContent, document.body);
 }
