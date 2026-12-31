@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -26,6 +26,8 @@ import rehypeRaw from "rehype-raw";
 import Loader from "../components/Loader";
 import SaveToAccountModal from "../components/SaveToAccountModal";
 import ReadingStatsBadge from "../components/ReadingStatsBadge";
+import CodeBlock from "../components/CodeBlock";
+import BrandLogo from "../components/BrandLogo";
 import { getSharedContent } from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -172,7 +174,7 @@ export default function SharedContentView() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2.5 hover:opacity-85 transition-opacity">
-              <img src="/logo.png" alt="NoteMaster" className="w-6 h-6 rounded-md object-cover" />
+              <BrandLogo size={24} />
               <span className="text-sm font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
                 NoteMaster
               </span>
@@ -616,9 +618,7 @@ function SharedFolderExplorer({ content }) {
 // Shared Note Viewer Component (exact NoteViewer CSS and formatting)
 // -------------------------------------------------------------
 function SharedNoteViewer({ content, folderName }) {
-  if (!content) return null;
-
-  const { title, content: noteContent, episode, createdAt } = content;
+  const { title, content: noteContent, episode, createdAt } = content || {};
 
   // Clean frontmatter from markdown
   const cleanedContent = useMemo(() => {
@@ -636,16 +636,17 @@ function SharedNoteViewer({ content, folderName }) {
     return clean.replace(/^\n+/, "").trim();
   }, [noteContent]);
 
+  if (!content) return null;
+
   return (
     <article className="animate-fade-in">
       {/* Header Area */}
       <div className="mb-8 pb-5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-        {/* Note Title in Source Serif 4 */}
+        {/* Note Title */}
         <h1
           className="font-bold mb-4 tracking-tight leading-[1.25]"
           style={{
-            fontSize: "clamp(1.75rem, 4vw, 2.35rem)",
-            fontFamily: "'Source Serif 4', Georgia, serif",
+            fontSize: "clamp(1.65rem, 4vw, 2.25rem)",
             color: "var(--text-primary)",
           }}
         >
@@ -686,64 +687,11 @@ function SharedNoteViewer({ content, folderName }) {
 
       {/* Note Content — Read-Only Prose with full markdown & copy buttons */}
       <div className="note-viewer">
-        <div className="prose max-w-none">
+        <div className="prose max-w-none w-full">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             rehypePlugins={[rehypeHighlight, rehypeRaw]}
-            components={{
-              pre({ children, ...props }) {
-                const child = Array.isArray(children) ? children[0] : children;
-                const className = child?.props?.className || "";
-                const match = /language-([^\s]+)/.exec(className);
-                let lang = match ? match[1] : "";
-                if (lang === "csharp" || lang === "cs" || lang === "c-sharp") {
-                  lang = "c#";
-                }
-
-                const extractText = (node) => {
-                  if (typeof node === "string") return node;
-                  if (Array.isArray(node)) return node.map(extractText).join("");
-                  if (node?.props?.children) return extractText(node.props.children);
-                  return "";
-                };
-
-                const [copied, setCopied] = React.useState(false);
-                const handleCopy = () => {
-                  const text = extractText(child?.props?.children || "");
-                  navigator.clipboard.writeText(text).then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 2000);
-                  });
-                };
-
-                return (
-                  <div className="code-block-wrapper">
-                    <pre data-language={lang} {...props}>
-                      {children}
-                    </pre>
-                    <button
-                      onClick={handleCopy}
-                      className="code-copy-btn"
-                      title={copied ? "Copied!" : "Copy code"}
-                      aria-label="Copy code to clipboard"
-                    >
-                      {copied ? (
-                        <Check className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-                );
-              },
-              code({ inline, className, children, ...props }) {
-                return (
-                  <code className={className} {...props}>
-                    {children}
-                  </code>
-                );
-              },
-            }}
+            components={{ pre: CodeBlock }}
           >
             {cleanedContent || "*No content in this note.*"}
           </ReactMarkdown>

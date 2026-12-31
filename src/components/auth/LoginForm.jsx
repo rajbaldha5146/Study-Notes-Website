@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff, Mail, Lock, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { consumePendingShareRedirect } from "../../utils/shareRedirect";
+import BrandLogo from "../BrandLogo";
 
 const LoginForm = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -21,90 +22,86 @@ const LoginForm = () => {
     if (result.success) {
       const pendingShare = consumePendingShareRedirect();
       const redirectTo = location.state?.from?.pathname || pendingShare || "/app";
-      setTimeout(() => navigate(redirectTo, { replace: true }), 1500);
+      setTimeout(() => navigate(redirectTo, { replace: true }), 800);
     }
     setLoading(false);
   };
 
   return (
     <div className="w-full max-w-sm mx-auto animate-fade-in">
-      {/* Logo */}
-      <div className="text-center mb-8">
-        <div className="flex justify-center mb-4">
-          <img
-            src="/logo.png"
-            alt="NoteMaster"
-            className="w-12 h-12 rounded-xl object-cover shadow-md"
-          />
+      <div className="text-center mb-7">
+        <div className="flex justify-center mb-3.5">
+          <BrandLogo size={46} />
         </div>
-        <h1
-          className="font-serif text-2xl font-normal tracking-tight mb-1"
-          style={{ color: "var(--text-primary)" }}
-        >
-          Welcome back
+        <h1 className="text-2xl font-bold tracking-tight mb-1" style={{ color: "var(--text-primary)" }}>
+          Sign in to NoteMaster
         </h1>
-        <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-          Sign in to your notebook
+        <p className="text-xs sm:text-sm" style={{ color: "var(--text-secondary)" }}>
+          Access your spaces and markdown notes
         </p>
       </div>
 
-      {/* Card */}
-      <div
-        className="p-6 rounded-xl"
-        style={{
-          background: "var(--bg-card)",
-          border: "1px solid var(--border-subtle)",
-          boxShadow: "var(--shadow-card)",
-        }}
-      >
+      <div className="card p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Email */}
           <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--text-muted)" }}>
+            <label
+              htmlFor="login-email"
+              className="block text-xs font-semibold mb-1.5"
+              style={{ color: "var(--text-primary)" }}
+            >
               Email address
             </label>
             <div className="relative">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10">
-                <Mail className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
-              </div>
+              <Mail
+                className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: "var(--text-muted)" }}
+              />
               <input
+                id="login-email"
                 name="email"
                 type="email"
+                autoComplete="email"
                 required
                 value={formData.email}
                 onChange={handleChange}
-                className="input w-full py-2.5 text-sm"
-                style={{ paddingLeft: "2.75rem", paddingRight: "1rem" }}
+                className="input py-2 text-sm"
+                style={{ paddingLeft: "2.35rem" }}
                 placeholder="you@example.com"
               />
             </div>
           </div>
 
-          {/* Password */}
           <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--text-muted)" }}>
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-semibold mb-1.5"
+              style={{ color: "var(--text-primary)" }}
+            >
               Password
             </label>
             <div className="relative">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10">
-                <Lock className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
-              </div>
+              <Lock
+                className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: "var(--text-muted)" }}
+              />
               <input
+                id="login-password"
                 name="password"
                 type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
                 required
                 value={formData.password}
                 onChange={handleChange}
-                className="input w-full py-2.5 text-sm"
-                style={{ paddingLeft: "2.75rem", paddingRight: "2.75rem" }}
-                placeholder="••••••••"
+                className="input py-2 text-sm"
+                style={{ paddingLeft: "2.35rem", paddingRight: "2.5rem" }}
+                placeholder="Enter your password"
               />
               <button
                 type="button"
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors hover:opacity-100 z-10"
-                style={{ color: "var(--text-muted)" }}
-                onClick={() => setShowPassword(!showPassword)}
-                tabIndex={-1}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+                style={{ color: "var(--text-secondary)" }}
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -114,13 +111,10 @@ const LoginForm = () => {
           <button
             type="submit"
             disabled={loading}
-            className="btn-primary w-full flex items-center justify-center gap-2 py-2.5 mt-2 text-sm font-medium"
+            className="btn-primary w-full inline-flex items-center justify-center gap-2 py-2.5 mt-1 text-sm font-semibold"
           >
             {loading ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Signing in...
-              </span>
+              <span>Signing in...</span>
             ) : (
               <>
                 <span>Sign in</span>
@@ -130,15 +124,15 @@ const LoginForm = () => {
           </button>
         </form>
 
-        <div className="mt-5 pt-5 text-center" style={{ borderTop: "1px solid var(--border-subtle)" }}>
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Don't have an account?{" "}
+        <div className="mt-5 pt-4 text-center" style={{ borderTop: "1px solid var(--border-subtle)" }}>
+          <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            New to NoteMaster?{" "}
             <Link
               to="/register"
-              className="font-medium transition-colors hover:underline"
+              className="font-semibold hover:underline"
               style={{ color: "var(--accent)" }}
             >
-              Sign up free
+              Create an account
             </Link>
           </span>
         </div>

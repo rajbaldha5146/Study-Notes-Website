@@ -7,18 +7,22 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+      },
       colors: {
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#E9F2FF',
+          100: '#CCE0FF',
+          200: '#85B8FF',
+          300: '#579DFF',
+          400: '#388BFF',
+          500: '#1D7AFC',
+          600: '#0C66E4',
+          700: '#0055CC',
+          800: '#09326C',
+          900: '#1C2B41',
         }
       }
     },

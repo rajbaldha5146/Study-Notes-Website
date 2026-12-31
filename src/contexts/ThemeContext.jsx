@@ -26,10 +26,14 @@ export const ThemeProvider = ({ children }) => {
     if (theme === "light") {
       root.classList.remove("dark");
       root.classList.add("light");
+      root.style.backgroundColor = "#FFFFFF";
     } else {
       root.classList.remove("light");
       root.classList.add("dark");
+      root.style.backgroundColor = "#1D2125";
     }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "light" ? "#FFFFFF" : "#1D2125");
     try {
       localStorage.setItem("theme", theme);
     } catch (e) {

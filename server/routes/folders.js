@@ -129,7 +129,7 @@ router.get('/:id', async (req, res) => {
     }
     
     const notes = await Note.find({ folder: req.params.id, user: req.user._id, isTrash: { $ne: true } }).sort({ episode: 1, createdAt: -1 });
-    const subfolders = await Folder.find({ parentFolder: req.params.id, user: req.user._id });
+    const subfolders = await Folder.find({ parentFolder: req.params.id, user: req.user._id, isTrash: { $ne: true } });
     
     res.json({
       folder,

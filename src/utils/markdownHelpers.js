@@ -3,49 +3,53 @@
  */
 
 /**
- * Strip Markdown tags to produce clean plain text preview
- * @param {string} md - Raw markdown text
- * @returns {string} - Clean plain text
+ * Strip Markdown & inline HTML tags to produce clean plain text preview
  */
 export function stripMarkdown(md) {
   if (!md) return "";
   return md
-    // Remove code blocks
-    .replace(/```[\s\S]*?```/g, "")
-    // Remove inline code
+    // Remove YAML frontmatter
+    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "")
+    // Remove fenced code blocks
+    .replace(/```[\s\S]*?```/g, " ")
+    // Remove HTML tags (e.g. <mark>, <details>, <summary>, <kbd>)
+    .replace(/<[^>]+>/g, "")
+    // Remove inline code backticks
     .replace(/`([^`]+)`/g, "$1")
-    // Remove headings (# Heading)
+    // Remove headings (# Heading, including mid-line if text was pre-collapsed)
     .replace(/^#{1,6}\s+/gm, "")
-    // Remove bold and italic (*text* or **text** or _text_ or __text__)
-    .replace(/(\*\*|__)(.*?)\1/g, "$2")
-    .replace(/(\*|_)(.*?)\1/g, "$2")
-    // Remove images
+    .replace(/\s#{1,6}\s+/g, " ")
+    // Remove images ![alt](url)
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     // Remove links [text](url)
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    // Remove strikethrough ~~text~~
+    .replace(/~~(.*?)~~/g, "$1")
+    // Remove bold and italic
+    .replace(/(\*\*|__)(.*?)\1/g, "$2")
+    .replace(/(\*|_)(.*?)\1/g, "$2")
     // Remove blockquotes (> text)
-    .replace(/^\s*>\s+/gm, "")
+    .replace(/^\s*>\s?/gm, "")
     // Remove horizontal rules
     .replace(/^[-*_]{3,}\s*$/gm, "")
-    // Remove list markers (* -, 1.)
+    // Remove task checkboxes & list markers
+    .replace(/^\s*[-*+]\s+\[[ xX]\]\s+/gm, "")
     .replace(/^\s*[-*+]\s+/gm, "")
     .replace(/^\s*\d+\.\s+/gm, "")
-    // Normalize newlines to spaces
+    // Normalize whitespace
     .replace(/\s+/g, " ")
     .trim();
 }
 
 /**
  * Calculate estimated reading time and word count
- * @param {string} content - Markdown or plain text
- * @returns {{ words: number, minutes: number, text: string }}
  */
 export function calculateReadingTime(content) {
   if (!content) return { words: 0, chars: 0, minutes: 0, text: "0 min read" };
   const plainText = stripMarkdown(content);
   const words = plainText.split(/\s+/).filter(Boolean).length;
   const chars = content.length;
-  const WPM = 200; // Average reading speed
+  const WPM = 200;
   const minutes = words === 0 ? 0 : Math.max(1, Math.ceil(words / WPM));
   return {
     words,
@@ -57,11 +61,11 @@ export function calculateReadingTime(content) {
 
 /**
  * Extract Table of Contents headings from markdown content
- * @param {string} content - Markdown text
- * @returns {Array<{ id: string, text: string, level: number }>}
  */
 export function extractHeadings(content) {
   if (!content) return [];
+  // Strip fenced code blocks before scanning for headings
+  const withoutCode = content.replace(/```[\s\S]*?```/g, "");
   const headingRegex = /^(#{1,4})\s+(.+)$/gm;
   const headings = [];
   let match;
@@ -73,9 +77,9 @@ export function extractHeadings(content) {
       .replace(/[^\w\s-]/g, "")
       .replace(/\s+/g, "-");
 
-  while ((match = headingRegex.exec(content)) !== null) {
+  while ((match = headingRegex.exec(withoutCode)) !== null) {
     const level = match[1].length;
-    const rawText = match[2].replace(/[*_~`]/g, "").trim();
+    const rawText = match[2].replace(/[*_~`]/g, "").replace(/<[^>]+>/g, "").trim();
     const id = slugify(rawText);
     if (rawText) {
       headings.push({ id, text: rawText, level });
@@ -110,18 +114,39 @@ export function addRecentNote(note) {
         folderName: note.folder?.name || note.folderName || "General",
         folderId: note.folder?._id || note.folderId,
         viewedAt: new Date().toISOString(),
-        excerpt: stripMarkdown(note.content || "").substring(0, 100),
+        excerpt: stripMarkdown(note.content || "").substring(0, 110),
       },
       ...existing,
-    ].slice(0, 8); // Keep last 8 notes
+    ].slice(0, 8);
     localStorage.setItem(RECENT_NOTES_KEY, JSON.stringify(updated));
   } catch (err) {
     console.error("Failed to update recent notes:", err);
   }
 }
 
+export function removeRecentNotes(noteIds) {
+  if (!noteIds) return;
+  const ids = new Set(Array.isArray(noteIds) ? noteIds : [noteIds]);
+  try {
+    const filtered = getRecentNotes().filter((n) => !ids.has(n._id));
+    localStorage.setItem(RECENT_NOTES_KEY, JSON.stringify(filtered));
+  } catch (err) {
+    console.error("Failed to prune recent notes:", err);
+  }
+}
+
+export function removeRecentNotesByFolder(folderId) {
+  if (!folderId) return;
+  try {
+    const filtered = getRecentNotes().filter((n) => n.folderId !== folderId);
+    localStorage.setItem(RECENT_NOTES_KEY, JSON.stringify(filtered));
+  } catch (err) {
+    console.error("Failed to prune recent notes by folder:", err);
+  }
+}
+
 /**
- * Favorites / Pinned Notes tracker using localStorage
+ * Favorites / Pinned Notes tracker using localStorage (legacy helper)
  */
 const FAVORITES_KEY = "notemaster_favorite_notes";
 
@@ -146,4 +171,21 @@ export function toggleFavoriteNoteId(noteId) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Format relative time (e.g. "Just now", "2h ago", "3d ago")
+ */
+export function formatRelativeTime(dateInput) {
+  if (!dateInput) return "";
+  const date = new Date(dateInput);
+  const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }

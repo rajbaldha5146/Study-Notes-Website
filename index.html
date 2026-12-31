@@ -2,20 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1a1614" />
-    <title>NoteMaster - Smart Note Taking App</title>
-    <meta name="description" content="NoteMaster — A clean, fast markdown note-taking app for developers and writers. Smart folders, beautiful reading, and easy sharing." />
+    <meta name="theme-color" content="#1D2125" />
+    <title>NoteMaster — Personal Wiki & Knowledge Base</title>
+    <meta name="description" content="NoteMaster — A clean, Confluence-inspired markdown wiki and note-taking workspace for developers and learners." />
     <script>
       (function() {
         try {
           var isShared = window.location.pathname.startsWith('/share/');
           var saved = localStorage.getItem('theme');
           var theme = isShared ? 'light' : (saved || 'dark');
+          document.documentElement.classList.remove('light', 'dark');
           document.documentElement.classList.add(theme);
-          document.documentElement.style.backgroundColor = theme === 'light' ? '#f6f5f1' : '#1a1614';
+          document.documentElement.style.backgroundColor = theme === 'light' ? '#FFFFFF' : '#1D2125';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#FFFFFF' : '#1D2125');
         } catch(e) {}
       })();
     </script>

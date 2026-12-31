@@ -1,25 +1,29 @@
 /* =========================================================
-   MARKDOWN — EMBER STUDIO READING DESIGN SYSTEM
-   Warm serif reading, amber accents, optimized for comfort
+   MARKDOWN — ATLASSIAN CONFLUENCE WIKI READING SYSTEM
+   Clean Inter sans-serif, crisp slate hierarchy, adaptive
+   Dark & Light code blocks, fixed backticks & checkboxes.
    ========================================================= */
 
-/* Selection */
-.prose ::selection {
-  background: rgba(224, 144, 80, 0.35);
-  color: var(--text-primary);
-}
-
-html.light .prose ::selection {
-  background: #ecd9b0;
-  color: #2c2a26;
-}
-
-/* Prose base: serif reading font */
 .prose {
-  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text-prose);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  max-width: none !important;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
-/* Headings — clean, tight, warm */
+/* Suppress Tailwind Typography's literal backtick pseudo-elements */
+.prose code::before,
+.prose code::after,
+.prose :not(pre) > code::before,
+.prose :not(pre) > code::after {
+  content: none !important;
+}
+
+/* Headings — Confluence crisp sans hierarchy */
 .prose h1,
 .prose h2,
 .prose h3,
@@ -27,53 +31,55 @@ html.light .prose ::selection {
 .prose h5,
 .prose h6 {
   position: relative;
-  scroll-margin-top: 80px;
-  color: var(--text-primary, #ede6dd);
-  font-family: 'Inter', -apple-system, sans-serif;
+  scroll-margin-top: 112px;
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.02em;
+  line-height: 1.3;
+  letter-spacing: -0.018em;
 }
 
 .prose h1 {
-  font-size: 1.75rem;
-  margin-top: 1.5rem;
-  margin-bottom: 1rem;
-  padding-bottom: 0.625rem;
-  border-bottom: 1px solid var(--border-subtle, #302a27);
+  font-size: 1.625rem;
+  margin-top: 1.75rem;
+  margin-bottom: 0.875rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .prose h2 {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   margin-top: 2rem;
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid rgba(237, 230, 221, 0.06);
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .prose h3 {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
   margin-top: 1.5rem;
   margin-bottom: 0.5rem;
 }
 
 .prose h4 {
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
   margin-top: 1.25rem;
   margin-bottom: 0.375rem;
-  color: var(--text-secondary, #9a918a);
+  color: var(--text-secondary);
 }
 
-/* Anchor links on headings */
+/* Heading Anchor links */
 .prose .anchor {
   position: absolute;
-  left: -1.25rem;
+  left: -1.15rem;
   opacity: 0;
-  color: var(--text-muted, #6b6259);
+  color: var(--text-faint);
   text-decoration: none;
-  font-weight: 400;
-  font-size: 1em;
-  transition: opacity 0.15s ease;
+  font-weight: 500;
+  font-size: 0.9em;
+  transition: opacity 0.12s ease, color 0.12s ease;
 }
 
 .prose h1:hover .anchor,
@@ -83,56 +89,59 @@ html.light .prose ::selection {
   opacity: 1;
 }
 
-/* Paragraphs — warm, readable serif */
-.prose p {
-  line-height: 1.8;
-  margin-bottom: 1.125rem;
-  color: var(--text-prose, #cdc5bb);
-  font-size: 0.975rem;
+.prose .anchor:hover {
+  color: var(--accent);
 }
 
-/* Links — amber underline */
+/* Paragraphs */
+.prose p {
+  line-height: 1.72;
+  margin-top: 0;
+  margin-bottom: 1rem;
+  color: var(--text-prose);
+  font-size: 0.9375rem;
+}
+
+/* Links — Atlassian Blue */
 .prose a {
-  color: var(--accent, #e09050);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--accent-muted, rgba(224, 144, 80, 0.35));
-  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.12s ease;
 }
 
 .prose a:hover {
-  color: var(--accent-light, #f0a86a);
-  text-decoration-color: var(--accent, #e09050);
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-/* Strong & Emphasis */
+/* Strong / Emphasis / Strikethrough */
 .prose strong {
-  color: var(--text-primary, #ede6dd);
-  font-weight: 700;
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .prose em {
   font-style: italic;
-  color: var(--text-prose, #cdc5bb);
+  color: var(--text-prose);
 }
 
-/* Strikethrough */
 .prose del,
 .prose s,
 .prose strike {
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--text-muted, #6b6259);
-  color: var(--text-secondary, #9a918a);
-  opacity: 0.8;
+  text-decoration-color: var(--text-muted);
+  color: var(--text-muted);
 }
 
-/* Highlighted Text (<mark>) */
+/* Highlight (<mark>) — calm blue tint */
 .prose mark {
-  background: var(--accent-soft, rgba(212, 169, 71, 0.2));
-  color: var(--text-primary, #e8d9a8);
-  border-bottom: 2px solid var(--accent, rgba(212, 169, 71, 0.5));
-  padding: 0.12em 0.35em;
+  background: var(--warning-soft);
+  color: var(--text-primary);
+  border-bottom: 2px solid var(--warning);
+  padding: 0.08em 0.3em;
   border-radius: 3px;
   font-weight: 500;
 }
@@ -140,8 +149,9 @@ html.light .prose ::selection {
 /* Lists */
 .prose ul,
 .prose ol {
-  margin-bottom: 1.125rem;
-  padding-left: 1.5rem;
+  margin-top: 0;
+  margin-bottom: 1rem;
+  padding-left: 1.4rem;
 }
 
 .prose ul {
@@ -153,389 +163,275 @@ html.light .prose ::selection {
 }
 
 .prose li {
-  line-height: 1.75;
-  margin-bottom: 0.375rem;
-  color: var(--text-prose, #cdc5bb);
+  line-height: 1.68;
+  margin-bottom: 0.3rem;
+  color: var(--text-prose);
 }
 
 .prose li::marker {
-  color: var(--text-muted, #6b6259);
+  color: var(--text-muted);
 }
 
 .prose li p {
   margin-bottom: 0.25rem;
 }
 
-/* Nested lists */
 .prose ul ul,
 .prose ul ol,
 .prose ol ul,
 .prose ol ol {
-  margin-top: 0.375rem;
-  margin-bottom: 0.375rem;
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
 }
 
-/* Blockquotes — amber accent */
+/* Task lists — remove bullet dot next to checkboxes */
+.prose ul.contains-task-list,
+.prose li.task-list-item {
+  list-style-type: none;
+}
+
+.prose ul.contains-task-list {
+  padding-left: 0.25rem;
+}
+
+.prose li.task-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+/* Adaptive Checkboxes (fixes black unchecked square in Light Mode!) */
+.prose input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.28rem 0 0 0;
+  border: 1.5px solid var(--border-bright);
+  border-radius: 4px;
+  background-color: var(--bg-base);
+  cursor: pointer;
+  position: relative;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.prose input[type="checkbox"]:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.prose input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 4.5px;
+  height: 8px;
+  border: solid var(--btn-primary-text);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Blockquotes — Confluence Info Panel look */
 .prose blockquote {
-  border-left: 3px solid var(--accent, #e09050);
-  background: var(--accent-soft, rgba(224, 144, 80, 0.05));
-  padding: 0.75rem 1.25rem;
-  margin-top: 1.25rem;
-  margin-bottom: 1.25rem;
-  border-radius: 0 8px 8px 0;
-  color: var(--text-secondary, #9a918a);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 0.75rem 1rem;
+  margin: 1.25rem 0;
+  border-radius: 0 6px 6px 0;
+  color: var(--text-prose);
+  font-style: normal;
 }
 
 .prose blockquote p {
-  color: var(--text-prose, #cdc5bb);
-}
-
-.prose blockquote p:not(:last-child) {
-  margin-bottom: 0.75rem;
+  color: var(--text-prose);
+  margin-bottom: 0.5rem;
 }
 
 .prose blockquote p:last-child {
   margin-bottom: 0;
 }
 
-/* Nested Blockquotes */
 .prose blockquote blockquote {
-  margin-top: 0.75rem;
-  margin-bottom: 0.75rem;
-  border-left: 3px solid var(--accent-muted, rgba(240, 168, 106, 0.5));
-  background: var(--bg-hover, rgba(237, 230, 221, 0.025));
-  padding: 0.625rem 1rem;
-  border-radius: 0 6px 6px 0;
+  margin: 0.65rem 0;
+  border-left-color: var(--border-bright);
+  background: var(--bg-hover);
 }
 
-.prose blockquote blockquote blockquote {
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-  border-left: 3px solid var(--border-bright, #564e48);
-  background: var(--bg-hover, rgba(237, 230, 221, 0.015));
-  padding: 0.5rem 0.875rem;
-}
-
-/* Inline code */
+/* Inline Code — clean Confluence pill */
 .prose :not(pre) > code {
-  background: var(--bg-elevated);
-  color: var(--accent-muted, #8a5a12);
-  padding: 0.2em 0.45em;
-  border-radius: 5px;
-  font-size: 0.85em;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  border: 1px solid var(--border-default, #3d3632);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  padding: 0.15em 0.38em;
+  border-radius: 4px;
+  font-size: 0.84em;
+  font-weight: 500;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid var(--border-subtle);
 }
 
-/* Keyboard Input (<kbd>) */
+/* Keyboard Keys */
 .prose kbd {
   display: inline-block;
-  padding: 0.15em 0.5em;
+  padding: 0.12em 0.42em;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.8em;
+  font-size: 0.78em;
   font-weight: 600;
   line-height: 1.25;
-  color: var(--text-primary, #ede6dd);
-  background-color: var(--bg-elevated, #272220);
-  border: 1px solid var(--border-default, #3d3632);
-  border-bottom: 2px solid var(--border-bright, #564e48);
-  border-radius: 5px;
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.1);
-  vertical-align: baseline;
+  color: var(--text-primary);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-bottom: 2px solid var(--border-bright);
+  border-radius: 4px;
   white-space: nowrap;
 }
 
-.prose kbd kbd {
-  padding: 0;
-  font-size: 1em;
-  border: none;
-  border-bottom: none;
-  box-shadow: none;
-  background: transparent;
-}
-
-/* Collapsible Sections (<details> / <summary>) */
+/* Collapsible Expand Macro (<details> / <summary>) */
 .prose details {
-  margin-top: 1.25rem;
-  margin-bottom: 1.25rem;
-  padding: 0.75rem 1rem;
+  margin: 1.15rem 0;
+  padding: 0.65rem 0.9rem;
   background: var(--bg-card);
-  border: 1px solid var(--border-default, #3d3632);
-  border-radius: 8px;
-  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  transition: border-color 0.15s ease;
 }
 
 .prose details:hover {
-  border-color: var(--border-bright, #564e48);
+  border-color: var(--border-bright);
 }
 
 .prose details[open] {
-  background: var(--bg-card);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-card);
+  border-color: var(--accent-muted);
 }
 
 .prose details summary {
   cursor: pointer;
   font-weight: 600;
-  font-family: 'Inter', -apple-system, sans-serif;
-  color: var(--text-primary, #ede6dd);
+  color: var(--text-primary);
   user-select: none;
   outline: none;
-  padding: 0.25rem 0.25rem;
-  transition: color 0.15s ease;
+  padding: 0.15rem 0.1rem;
+  font-size: 0.9rem;
 }
 
 .prose details summary:hover {
-  color: var(--accent-light, #f0a86a);
-}
-
-.prose details summary::marker {
-  color: var(--accent, #e09050);
-  font-size: 0.9em;
-}
-
-.prose details summary::-webkit-details-marker {
-  color: var(--accent, #e09050);
+  color: var(--accent);
 }
 
 .prose details[open] > summary {
-  margin-bottom: 0.875rem;
-  padding-bottom: 0.625rem;
-  border-bottom: 1px solid var(--border-subtle, #302a27);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .prose details > *:last-child {
   margin-bottom: 0;
 }
 
-/* Footnotes & Subscript/Superscript */
-.prose sup {
-  font-size: 0.75em;
-  line-height: 0;
-  position: relative;
-  vertical-align: baseline;
-  top: -0.5em;
-}
-
-.prose sub {
-  font-size: 0.75em;
-  line-height: 0;
-  position: relative;
-  vertical-align: baseline;
-  bottom: -0.25em;
-}
-
-.prose [data-footnote-ref],
+/* Footnotes */
+.prose sup a,
 .prose .footnote-ref,
-.prose sup a {
+.prose [data-footnote-ref] {
   display: inline-block;
-  padding: 0.05em 0.35em;
-  margin-left: 0.15em;
-  font-size: 0.75rem;
+  padding: 0.04em 0.32em;
+  margin-left: 0.12em;
+  font-size: 0.72rem;
   font-weight: 600;
-  font-family: 'Inter', sans-serif;
   line-height: 1.2;
-  color: var(--accent-light, #f0a86a);
-  background: rgba(224, 144, 80, 0.1);
-  border: 1px solid rgba(224, 144, 80, 0.2);
-  border-radius: 4px;
-  text-decoration: none;
-  transition: all 0.15s ease;
-}
-
-.prose [data-footnote-ref]:hover,
-.prose .footnote-ref:hover,
-.prose sup a:hover {
-  color: #ffffff;
-  background: rgba(224, 144, 80, 0.25);
-  border-color: rgba(224, 144, 80, 0.4);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-muted);
+  border-radius: 3px;
   text-decoration: none;
 }
 
-/* Footnotes Section */
 .prose .footnotes,
-.prose [data-footnotes],
-.prose section[data-footnotes] {
-  margin-top: 2.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border-default, #3d3632);
-  font-size: 0.875rem;
-  color: var(--text-secondary, #9a918a);
+.prose [data-footnotes] {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
-.prose .footnotes h2,
-.prose [data-footnotes] h2,
-.prose .footnotes #footnote-label {
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted, #6b6259);
-  margin-top: 0;
-  margin-bottom: 1rem;
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.prose .footnotes .sr-only,
-.prose [data-footnotes] .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
-
-.prose .footnotes ol,
-.prose [data-footnotes] ol {
-  margin-bottom: 0;
-  padding-left: 1.25rem;
-}
-
-.prose .footnotes li,
-.prose [data-footnotes] li {
-  color: var(--text-secondary, #9a918a);
-  line-height: 1.6;
-  margin-bottom: 0.625rem;
-  scroll-margin-top: 80px;
-}
-
-.prose .footnotes li p,
-.prose [data-footnotes] li p {
-  display: inline;
-  margin-bottom: 0;
-  color: inherit;
-  font-size: inherit;
-}
-
-.prose .footnotes li:target,
-.prose [data-footnotes] li:target {
-  background: rgba(224, 144, 80, 0.08);
-  border-radius: 6px;
-  padding: 0.25rem 0.5rem;
-  outline: 1px solid rgba(224, 144, 80, 0.25);
-  transition: background 0.3s ease;
-}
-
-.prose .data-footnote-backref,
-.prose [data-footnote-backref],
-.prose .footnote-backref {
-  display: inline-block;
-  margin-left: 0.4rem;
-  color: var(--accent, #e09050);
-  text-decoration: none;
-  font-family: -apple-system, sans-serif;
-  font-weight: 600;
-  font-size: 0.95em;
-  transition: color 0.15s ease, transform 0.15s ease;
-}
-
-.prose .data-footnote-backref:hover,
-.prose [data-footnote-backref]:hover,
-.prose .footnote-backref:hover {
-  color: var(--accent-light, #f0a86a);
-  transform: translateX(2px);
-  text-decoration: none;
-}
-
-/* Code blocks wrapper */
-.code-block-wrapper {
-  position: relative;
-  margin-top: 1.25rem;
-  margin-bottom: 1.25rem;
-}
-
-/* Code blocks <pre> */
+/* Code Blocks (<pre>) — fallback when not wrapped by CodeBlock component */
 .prose pre {
   position: relative;
-  background: var(--code-bg, #2b2f36) !important;
-  border: 1px solid var(--border-default, #3d3632);
-  border-radius: 10px;
-  padding: 1.125rem 1.25rem 1rem 1.25rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
   overflow-x: auto;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
   tab-size: 2;
-  box-shadow: var(--shadow-card);
 }
 
 .prose pre code {
   background: transparent !important;
-  padding: 0;
-  border-radius: 0;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  color: var(--code-ink, #e6e1d5);
-  border: none;
-}
-
-/* Language label tag */
-.prose pre[data-language]::before {
-  content: attr(data-language);
-  position: absolute;
-  top: 0.4rem;
-  right: 2.5rem;
-  font-size: 0.6875rem;
-  font-family: 'JetBrains Mono', monospace;
-  text-transform: uppercase;
-  color: var(--text-muted, #6b6259);
-  letter-spacing: 0.05em;
-  pointer-events: none;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--code-ink);
+  font-size: 0.8125rem;
 }
 
 /* Horizontal Rules */
 .prose hr {
   border: 0;
   height: 1px;
-  background: var(--border-subtle, #302a27);
-  margin-top: 2rem;
-  margin-bottom: 2rem;
+  background: var(--border-subtle);
+  margin: 1.75rem 0;
 }
 
-/* Tables */
+/* Tables — crisp Confluence table style with mobile scroll */
 .prose table {
+  display: block;
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  margin-top: 1.25rem;
-  margin-bottom: 1.25rem;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--border-default, #3d3632);
-  font-family: 'Inter', -apple-system, sans-serif;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.prose thead {
+  background: var(--bg-sunken);
 }
 
 .prose th {
-  background: var(--bg-elevated);
-  color: var(--text-primary, #ede6dd);
+  color: var(--text-primary);
   font-weight: 600;
   text-align: left;
-  padding: 0.75rem 1rem;
-  font-size: 0.85rem;
-  border-bottom: 1px solid var(--border-default, #3d3632);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid var(--border-default);
+  border-right: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.prose th:last-child,
+.prose td:last-child {
+  border-right: none;
 }
 
 .prose td {
-  padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  border-bottom: 1px solid var(--border-subtle, #302a27);
-  color: var(--text-prose, #cdc5bb);
-  background: var(--bg-surface);
+  padding: 0.55rem 0.85rem;
+  font-size: 0.84rem;
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  color: var(--text-prose);
+  background: var(--bg-base);
 }
 
-.prose tr:last-child td {
+.prose tbody tr:last-child td {
   border-bottom: none;
 }
 
-.prose tr:nth-child(even) td {
-  background: var(--bg-elevated);
-}
-
-.prose tr:hover td {
+.prose tbody tr:hover td {
   background: var(--bg-hover);
 }
 
@@ -543,97 +439,116 @@ html.light .prose ::selection {
 .prose img {
   max-width: 100%;
   height: auto;
-  border-radius: 10px;
-  margin-top: 1.25rem;
-  margin-bottom: 1.25rem;
-  border: 1px solid var(--border-default, #3d3632);
-}
-
-/* Task lists */
-.prose input[type="checkbox"] {
-  appearance: none;
-  width: 1rem;
-  height: 1rem;
-  border: 1px solid var(--border-bright, #564e48);
-  border-radius: 4px;
-  background: #272220;
-  vertical-align: middle;
-  margin-right: 0.5rem;
-  cursor: pointer;
-  position: relative;
-  top: -1px;
-}
-
-.prose input[type="checkbox"]:checked {
-  background: var(--success, #7cb380);
-  border-color: var(--success, #7cb380);
-}
-
-.prose input[type="checkbox"]:checked::after {
-  content: '✓';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: #1a1614;
-  font-size: 0.7rem;
-  font-weight: bold;
+  border-radius: 6px;
+  margin: 1.25rem 0;
+  border: 1px solid var(--border-default);
 }
 
 /* =========================================================
-   SYNTAX HIGHLIGHTING — Ember Warm Palette
+   SYNTAX HIGHLIGHTING — Adaptive Atlassian Dark & Light
+   Includes differentiated bash/shell highlighting!
    ========================================================= */
-.hljs-keyword,
-.hljs-selector-tag,
-.hljs-title.class_,
-.hljs-type {
-  color: #d9886a;
+html.dark .hljs-keyword,
+html.dark .hljs-selector-tag,
+html.dark .hljs-title.class_,
+html.dark .hljs-type,
+html.dark .hljs-meta {
+  color: #FF8F73;
 }
-
-.hljs-string,
-.hljs-meta .hljs-string,
-.hljs-attribute {
-  color: #b8c97e;
+html.dark .hljs-string,
+html.dark .hljs-meta .hljs-string,
+html.dark .hljs-attribute {
+  color: #7EE2B8;
 }
-
-.hljs-comment,
-.hljs-quote {
-  color: #6b6259;
+html.dark .hljs-comment,
+html.dark .hljs-quote {
+  color: #738496;
   font-style: italic;
 }
-
-.hljs-number,
-.hljs-literal,
-.hljs-variable,
-.hljs-template-variable,
-.hljs-tag .hljs-attr {
-  color: #d4a947;
+html.dark .hljs-number,
+html.dark .hljs-literal,
+html.dark .hljs-variable,
+html.dark .hljs-template-variable,
+html.dark .hljs-tag .hljs-attr,
+html.dark .hljs-attr {
+  color: #F5CD47;
+}
+html.dark .hljs-title,
+html.dark .hljs-section,
+html.dark .hljs-selector-id,
+html.dark .hljs-title.function_ {
+  color: #85B8FF;
+  font-weight: 500;
+}
+html.dark .hljs-built_in,
+html.dark .hljs-bullet,
+html.dark .hljs-code,
+html.dark .hljs-addition {
+  color: #6CC3E0;
+}
+html.dark .hljs-deletion {
+  color: #F87168;
+}
+html.dark .hljs-name,
+html.dark .hljs-symbol,
+html.dark .hljs-selector-class,
+html.dark .hljs-property {
+  color: #DFD8FD;
+}
+html.dark .hljs-params,
+html.dark .hljs-operator {
+  color: #C7D1DB;
 }
 
-.hljs-title,
-.hljs-section,
-.hljs-selector-id {
-  color: #e0a070;
-  font-weight: bold;
+/* Light Mode Syntax Highlighting (Atlassian Light) */
+html.light .hljs-keyword,
+html.light .hljs-selector-tag,
+html.light .hljs-title.class_,
+html.light .hljs-type,
+html.light .hljs-meta {
+  color: #AE2E24;
 }
-
-.hljs-built_in,
-.hljs-bullet,
-.hljs-code,
-.hljs-addition {
-  color: #7cb380;
+html.light .hljs-string,
+html.light .hljs-meta .hljs-string,
+html.light .hljs-attribute {
+  color: #216E4E;
 }
-
-.hljs-deletion {
-  color: #d95b4e;
+html.light .hljs-comment,
+html.light .hljs-quote {
+  color: #626F86;
+  font-style: italic;
 }
-
-.hljs-name,
-.hljs-symbol,
-.hljs-selector-class {
-  color: #c9917a;
+html.light .hljs-number,
+html.light .hljs-literal,
+html.light .hljs-variable,
+html.light .hljs-template-variable,
+html.light .hljs-tag .hljs-attr,
+html.light .hljs-attr {
+  color: #974F0C;
 }
-
-.hljs-params {
-  color: #cdc5bb;
+html.light .hljs-title,
+html.light .hljs-section,
+html.light .hljs-selector-id,
+html.light .hljs-title.function_ {
+  color: #0055CC;
+  font-weight: 500;
+}
+html.light .hljs-built_in,
+html.light .hljs-bullet,
+html.light .hljs-code,
+html.light .hljs-addition {
+  color: #206A83;
+}
+html.light .hljs-deletion {
+  color: #C9372C;
+}
+html.light .hljs-name,
+html.light .hljs-symbol,
+html.light .hljs-selector-class,
+html.light .hljs-property {
+  color: #5E4DB2;
+}
+html.light .hljs-params,
+html.light .hljs-operator {
+  color: #293856;
 }

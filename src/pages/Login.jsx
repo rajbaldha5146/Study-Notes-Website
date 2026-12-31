@@ -1,5 +1,6 @@
 import React from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import LoginForm from "../components/auth/LoginForm";
 import Loader from "../components/Loader";
 import { useAuth } from "../contexts/AuthContext";
@@ -11,8 +12,8 @@ const Login = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-base)" }}>
-        <Loader type="spinner" />
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-sunken)" }}>
+        <Loader variant="spinner" className="h-6 w-6" />
       </div>
     );
   }
@@ -25,20 +26,18 @@ const Login = () => {
 
   return (
     <div
-      className="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
-      style={{ background: "var(--bg-base)" }}
+      className="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative"
+      style={{ background: "var(--bg-sunken)" }}
     >
-      {/* Subtle warm ember ambient glow */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        aria-hidden="true"
-        style={{
-          background: "radial-gradient(ellipse 60% 40% at 50% 15%, rgba(224, 144, 80, 0.08), transparent 70%)",
-        }}
-      />
-      <div style={{ position: "relative", zIndex: 1 }}>
-        <LoginForm />
-      </div>
+      <Link
+        to="/"
+        className="absolute top-5 left-5 btn-ghost inline-flex items-center gap-1.5 text-xs"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        <span>Back to home</span>
+      </Link>
+
+      <LoginForm />
     </div>
   );
 };

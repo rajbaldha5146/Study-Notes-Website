@@ -12,12 +12,11 @@ import {
   Trash2,
   CornerDownLeft,
   X,
-  Sparkles,
-  ArrowRight,
-  BookOpen,
+  Loader2,
 } from "lucide-react";
 import { getNotes, getFolders } from "../services/api";
 import { useTheme } from "../contexts/ThemeContext";
+import { stripMarkdown } from "../utils/markdownHelpers";
 
 export default function SpotlightModal({ isOpen, onClose }) {
   const navigate = useNavigate();
@@ -27,17 +26,18 @@ export default function SpotlightModal({ isOpen, onClose }) {
   const [notes, setNotes] = useState([]);
   const [folders, setFolders] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
-  // Load initial notes and folders when modal opens
   useEffect(() => {
     if (!isOpen) return;
 
     setQuery("");
     setSelectedIndex(0);
+    setSearching(false);
 
     const loadData = async () => {
       setLoading(true);
@@ -56,209 +56,177 @@ export default function SpotlightModal({ isOpen, onClose }) {
     };
 
     loadData();
-
-    // Auto-focus input after mount
-    const timer = setTimeout(() => {
-      inputRef.current?.focus();
-    }, 50);
-
-    // Prevent body scrolling
+    const timer = setTimeout(() => inputRef.current?.focus(), 40);
     document.body.style.overflow = "hidden";
 
     return () => {
       clearTimeout(timer);
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = "";
     };
   }, [isOpen]);
 
-  // Debounced API search for notes when query changes
+  // Debounced API search with proper searching flag (no premature empty state!)
   useEffect(() => {
     if (!isOpen) return;
     const trimmed = query.trim();
-    if (trimmed.length < 2) return;
+    if (trimmed.length < 2) {
+      setSearching(false);
+      return;
+    }
 
+    let cancelled = false;
+    setSearching(true);
     const timer = setTimeout(async () => {
       try {
         const results = await getNotes({ search: trimmed });
-        if (Array.isArray(results)) {
+        if (!cancelled && Array.isArray(results)) {
           setNotes((prevNotes) => {
-            // Merge unique notes
             const existingIds = new Set(prevNotes.map((n) => n._id));
             const newNotes = results.filter((n) => !existingIds.has(n._id));
             return [...newNotes, ...prevNotes];
           });
         }
       } catch (err) {
-        console.error("Spotlight search error:", err);
+        if (!cancelled) console.error("Spotlight search error:", err);
+      } finally {
+        if (!cancelled) setSearching(false);
       }
     }, 250);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [query, isOpen]);
 
-  // Define Quick Actions
-  const quickActions = useMemo(() => {
-    return [
+  const quickActions = useMemo(
+    () => [
       {
         id: "action-new-note",
         title: "Create New Note",
-        subtitle: "Open the note editor",
-        category: "Actions",
+        subtitle: "Open the markdown wiki editor",
         icon: Plus,
         keywords: ["new", "create", "write", "note", "add"],
         perform: () => navigate("/app/create"),
       },
       {
         id: "action-dashboard",
-        title: "Go to Dashboard",
-        subtitle: "View all notebooks and recent notes",
-        category: "Actions",
+        title: "Go to Overview",
+        subtitle: "Browse spaces and recently viewed notes",
         icon: Home,
-        keywords: ["home", "dashboard", "main", "all notes"],
+        keywords: ["home", "overview", "dashboard", "spaces"],
         perform: () => navigate("/app"),
       },
       {
         id: "action-theme",
         title: `Switch to ${isDark ? "Light" : "Dark"} Mode`,
-        subtitle: `Currently using ${isDark ? "Dark Ember" : "Editorial Paper"} theme`,
-        category: "Actions",
+        subtitle: `Currently in ${isDark ? "Confluence Dark" : "Confluence Light"} theme`,
         icon: isDark ? Sun : Moon,
         keywords: ["theme", "light", "dark", "color", "mode", "toggle"],
         perform: () => toggleTheme(),
       },
       {
         id: "action-trash",
-        title: "Open Trash Bin",
+        title: "Open Trash",
         subtitle: "View and restore deleted notes",
-        category: "Actions",
         icon: Trash2,
-        keywords: ["trash", "bin", "deleted", "restore", "archive"],
+        keywords: ["trash", "bin", "deleted", "restore"],
         perform: () => navigate("/app/trash"),
       },
-    ];
-  }, [isDark, toggleTheme, navigate]);
+    ],
+    [isDark, toggleTheme, navigate]
+  );
 
-  // Extract snippet highlighting around the search query
   const getSnippet = useCallback((content, q) => {
-    if (!content) return "";
-    if (!q) return content.slice(0, 90).replace(/\n+/g, " ");
-
-    const lowerContent = content.toLowerCase();
-    const lowerQ = q.toLowerCase();
-    const idx = lowerContent.indexOf(lowerQ);
-
-    if (idx === -1) {
-      return content.slice(0, 90).replace(/\n+/g, " ");
-    }
-
+    const clean = stripMarkdown(content || "");
+    if (!clean) return "";
+    if (!q) return clean.slice(0, 95);
+    const lower = clean.toLowerCase();
+    const idx = lower.indexOf(q.toLowerCase());
+    if (idx === -1) return clean.slice(0, 95);
     const start = Math.max(0, idx - 25);
-    const end = Math.min(content.length, idx + lowerQ.length + 55);
-    let snippet = content.slice(start, end).replace(/\n+/g, " ");
+    const end = Math.min(clean.length, idx + q.length + 60);
+    let snippet = clean.slice(start, end);
     if (start > 0) snippet = "…" + snippet;
-    if (end < content.length) snippet = snippet + "…";
+    if (end < clean.length) snippet += "…";
     return snippet;
   }, []);
 
-  // Filter and group items
   const { filteredActions, filteredFolders, filteredNotes, allItems } = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    // 1. Actions
-    const matchedActions = quickActions.filter((a) => {
-      if (!q) return true;
-      return (
+    const matchedActions = quickActions.filter(
+      (a) =>
+        !q ||
         a.title.toLowerCase().includes(q) ||
         a.keywords.some((k) => k.includes(q))
-      );
-    });
+    );
 
-    // 2. Folders
-    const matchedFolders = folders
-      .filter((f) => {
-        if (!q) return false; // Only show folders if searching
-        return f.name.toLowerCase().includes(q);
-      })
-      .map((f) => ({
-        id: `folder-${f._id}`,
-        title: f.name,
-        subtitle: `${f.icon || "📁"} Notebook`,
-        category: "Notebooks",
-        icon: Folder,
-        item: f,
-        perform: () => navigate(`/app/folder/${f._id}`),
-      }));
+    const matchedFolders = q
+      ? folders
+          .filter((f) => (f.name || "").toLowerCase().includes(q))
+          .map((f) => ({
+            id: `folder-${f._id}`,
+            title: f.name,
+            subtitle: "Space",
+            iconChar: f.icon || "📁",
+            perform: () => navigate(`/app/folder/${f._id}`),
+          }))
+      : [];
 
-    // 3. Notes
     const matchedNotes = notes
       .filter((n) => {
         if (!q) return true;
-        const titleMatch = (n.title || "").toLowerCase().includes(q);
-        const contentMatch = (n.content || "").toLowerCase().includes(q);
-        return titleMatch || contentMatch;
+        return (
+          (n.title || "").toLowerCase().includes(q) ||
+          (n.content || "").toLowerCase().includes(q)
+        );
       })
       .slice(0, q ? 15 : 6)
       .map((n) => {
         const folderObj = folders.find((f) => f._id === (n.folder?._id || n.folder));
-        const folderName = folderObj?.name ? `${folderObj.icon || "📁"} ${folderObj.name}` : "Note";
+        const folderTag = folderObj?.name
+          ? `${folderObj.icon || "📁"} ${folderObj.name}`
+          : null;
         return {
           id: `note-${n._id}`,
           title: n.title || "Untitled Note",
           subtitle: getSnippet(n.content, q),
-          tag: folderName,
-          category: "Notes",
-          icon: FileText,
-          item: n,
+          tag: folderTag,
           perform: () => navigate(`/app/note/${n._id}`),
         };
       });
-
-    // Flatten all items into single array for linear keyboard selection
-    const all = [
-      ...matchedActions,
-      ...matchedFolders,
-      ...matchedNotes,
-    ];
 
     return {
       filteredActions: matchedActions,
       filteredFolders: matchedFolders,
       filteredNotes: matchedNotes,
-      allItems: all,
+      allItems: [...matchedActions, ...matchedFolders, ...matchedNotes],
     };
   }, [query, quickActions, folders, notes, getSnippet, navigate]);
 
-  // Keep selected index within bounds
   useEffect(() => {
-    setSelectedIndex((prev) => {
-      if (allItems.length === 0) return 0;
-      if (prev >= allItems.length) return allItems.length - 1;
-      return prev;
-    });
+    setSelectedIndex((prev) =>
+      allItems.length === 0 ? 0 : Math.min(prev, allItems.length - 1)
+    );
   }, [allItems.length]);
 
-  // Auto-scroll active item into view
   useEffect(() => {
-    if (!listRef.current) return;
-    const activeEl = listRef.current.querySelector(`[data-index="${selectedIndex}"]`);
-    if (activeEl) {
-      activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
+    const activeEl = listRef.current?.querySelector(`[data-index="${selectedIndex}"]`);
+    activeEl?.scrollIntoView({ block: "nearest" });
   }, [selectedIndex]);
 
-  // Global key navigation inside modal
   const handleKeyDown = (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
       onClose();
       return;
     }
-
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelectedIndex((prev) => (allItems.length ? (prev + 1) % allItems.length : 0));
       return;
     }
-
     if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelectedIndex((prev) =>
@@ -266,16 +234,11 @@ export default function SpotlightModal({ isOpen, onClose }) {
       );
       return;
     }
-
     if (e.key === "Enter") {
       e.preventDefault();
       const current = allItems[selectedIndex];
       if (current) {
         current.perform();
-        onClose();
-      } else if (query.trim()) {
-        // Quick fallback: create note titled query
-        navigate("/app/create");
         onClose();
       }
     }
@@ -284,35 +247,44 @@ export default function SpotlightModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   let globalCounter = 0;
+  const showLoadingState = (loading || searching) && allItems.length === 0;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-start justify-center pt-[10vh] sm:pt-[13vh] px-4 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 flex items-start justify-center pt-[10vh] sm:pt-[12vh] px-4 backdrop-blur-[2px] animate-fade-in"
       style={{
-        background: isDark ? "rgba(10, 8, 7, 0.78)" : "rgba(30, 26, 22, 0.5)",
+        zIndex: "var(--z-spotlight)",
+        background: "var(--backdrop-bg)",
       }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl flex flex-col animate-scale-up"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search notes and commands"
+        className="w-full max-w-2xl rounded-lg overflow-hidden flex flex-col animate-scale-up"
         style={{
-          background: "var(--bg-surface)",
+          background: "var(--bg-elevated)",
           border: "1px solid var(--border-default)",
-          boxShadow: "0 24px 60px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-subtle)",
-          maxHeight: "75vh",
+          boxShadow: "var(--shadow-modal)",
+          maxHeight: "76vh",
         }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
-        {/* Search Header Bar */}
+        {/* Search Input Header (clean — zero square focus outline!) */}
         <div
-          className="flex items-center gap-3 px-4 sm:px-5 py-3.5"
+          className="flex items-center gap-3 px-4 py-3"
           style={{
             borderBottom: "1px solid var(--border-subtle)",
-            background: "var(--bg-elevated)",
+            background: "var(--bg-card)",
           }}
         >
-          <Search className="w-5 h-5 flex-shrink-0" style={{ color: "var(--accent)" }} />
+          {loading || searching ? (
+            <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" style={{ color: "var(--accent)" }} />
+          ) : (
+            <Search className="w-4 h-4 flex-shrink-0" style={{ color: "var(--accent)" }} />
+          )}
           <input
             ref={inputRef}
             type="text"
@@ -321,61 +293,53 @@ export default function SpotlightModal({ isOpen, onClose }) {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Type a command or search notes & notebooks..."
-            className="w-full bg-transparent border-none outline-none text-sm sm:text-base font-medium placeholder-[var(--text-muted)] leading-relaxed"
-            style={{
-              color: "var(--text-primary)",
-            }}
+            placeholder="Search notes, spaces, or type a command..."
+            className="w-full bg-transparent border-none outline-none focus:outline-none focus-visible:outline-none text-sm font-medium"
+            style={{ color: "var(--text-primary)" }}
           />
           {query ? (
             <button
+              type="button"
               onClick={() => {
                 setQuery("");
+                setSelectedIndex(0);
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded-md transition-colors cursor-pointer"
+              className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
               style={{ color: "var(--text-muted)" }}
-              title="Clear input"
+              aria-label="Clear search"
             >
               <X className="w-4 h-4" />
             </button>
           ) : (
-            <span
-              className="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono border"
+            <kbd
+              className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono"
               style={{
-                background: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
+                background: "var(--bg-hover)",
+                border: "1px solid var(--border-subtle)",
                 color: "var(--text-muted)",
               }}
             >
               ESC
-            </span>
+            </kbd>
           )}
         </div>
 
-        {/* Results Container */}
-        <div
-          ref={listRef}
-          className="flex-1 overflow-y-auto p-2 sm:p-3 custom-scrollbar"
-          style={{ maxHeight: "400px" }}
-        >
-          {allItems.length === 0 ? (
+        {/* Results */}
+        <div ref={listRef} className="flex-1 overflow-y-auto p-2 space-y-2" style={{ maxHeight: "420px" }}>
+          {showLoadingState ? (
+            <div className="py-12 flex flex-col items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
+              <Loader2 className="w-5 h-5 animate-spin" style={{ color: "var(--accent)" }} />
+              <span>Searching your workspace...</span>
+            </div>
+          ) : allItems.length === 0 ? (
             <div className="py-12 px-6 text-center">
-              <div
-                className="w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center"
-                style={{
-                  background: "var(--bg-elevated)",
-                  border: "1px solid var(--border-subtle)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <Search className="w-6 h-6" />
-              </div>
+              <Search className="w-6 h-6 mx-auto mb-2.5 opacity-40" style={{ color: "var(--text-muted)" }} />
               <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                No matches found for "{query}"
+                No results for "{query}"
               </p>
-              <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
-                Try searching with different keywords, or create a new note.
+              <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
+                Try different keywords or create a new note.
               </p>
               <button
                 type="button"
@@ -383,60 +347,49 @@ export default function SpotlightModal({ isOpen, onClose }) {
                   navigate("/app/create");
                   onClose();
                 }}
-                className="btn-primary mt-4 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"
-                style={{ padding: "0.5rem 1rem" }}
+                className="btn-primary mt-4 inline-flex items-center gap-1.5 text-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Create note with this title</span>
+                <span>Create Note</span>
               </button>
             </div>
           ) : (
             <>
-              {/* Group: Actions */}
               {filteredActions.length > 0 && (
-                <div className="mb-2">
-                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Quick Commands
+                <div>
+                  <div
+                    className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Commands
                   </div>
                   {filteredActions.map((action) => {
-                    const itemIndex = globalCounter++;
-                    const isSelected = selectedIndex === itemIndex;
-                    const IconComponent = action.icon;
+                    const idx = globalCounter++;
+                    const isSelected = selectedIndex === idx;
+                    const Icon = action.icon;
                     return (
                       <div
                         key={action.id}
-                        data-index={itemIndex}
+                        data-index={idx}
                         onClick={() => {
                           action.perform();
                           onClose();
                         }}
-                        onMouseEnter={() => setSelectedIndex(itemIndex)}
-                        className={`group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${
-                          isSelected ? "shadow-sm" : ""
-                        }`}
+                        onMouseEnter={() => setSelectedIndex(idx)}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-md cursor-pointer transition-colors"
                         style={{
-                          background: isSelected ? "var(--bg-elevated)" : "transparent",
-                          border: "1px solid",
-                          borderColor: isSelected ? "var(--border-default)" : "transparent",
+                          background: isSelected ? "var(--bg-selected)" : "transparent",
                         }}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105"
-                            style={{
-                              background: isSelected ? "rgba(224, 144, 80, 0.2)" : "var(--bg-card)",
-                              color: isSelected ? "var(--accent)" : "var(--text-secondary)",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            <IconComponent className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="truncate">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className="w-4 h-4 flex-shrink-0"
+                            style={{ color: isSelected ? "var(--accent)" : "var(--text-muted)" }}
+                          />
+                          <div className="min-w-0">
                             <p
-                              className="text-xs sm:text-sm font-semibold truncate"
-                              style={{
-                                color: isSelected ? "var(--text-primary)" : "var(--text-secondary)",
-                              }}
+                              className="text-xs font-semibold truncate"
+                              style={{ color: isSelected ? "var(--accent)" : "var(--text-primary)" }}
                             >
                               {action.title}
                             </p>
@@ -445,19 +398,8 @@ export default function SpotlightModal({ isOpen, onClose }) {
                             </p>
                           </div>
                         </div>
-
                         {isSelected && (
-                          <div
-                            className="flex items-center gap-1 text-[11px] font-mono px-1.5 py-0.5 rounded flex-shrink-0"
-                            style={{
-                              background: "var(--bg-surface)",
-                              color: "var(--accent)",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            <CornerDownLeft className="w-3 h-3" />
-                            <span className="hidden sm:inline">Jump</span>
-                          </div>
+                          <CornerDownLeft className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--accent)" }} />
                         )}
                       </div>
                     );
@@ -465,70 +407,47 @@ export default function SpotlightModal({ isOpen, onClose }) {
                 </div>
               )}
 
-              {/* Group: Folders / Notebooks */}
               {filteredFolders.length > 0 && (
-                <div className="mb-2">
-                  <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Notebooks
+                <div>
+                  <div
+                    className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Spaces
                   </div>
                   {filteredFolders.map((folderItem) => {
-                    const itemIndex = globalCounter++;
-                    const isSelected = selectedIndex === itemIndex;
+                    const idx = globalCounter++;
+                    const isSelected = selectedIndex === idx;
                     return (
                       <div
                         key={folderItem.id}
-                        data-index={itemIndex}
+                        data-index={idx}
                         onClick={() => {
                           folderItem.perform();
                           onClose();
                         }}
-                        onMouseEnter={() => setSelectedIndex(itemIndex)}
-                        className={`group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${
-                          isSelected ? "shadow-sm" : ""
-                        }`}
+                        onMouseEnter={() => setSelectedIndex(idx)}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-md cursor-pointer transition-colors"
                         style={{
-                          background: isSelected ? "var(--bg-elevated)" : "transparent",
-                          border: "1px solid",
-                          borderColor: isSelected ? "var(--border-default)" : "transparent",
+                          background: isSelected ? "var(--bg-selected)" : "transparent",
                         }}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 text-base"
-                            style={{
-                              background: isSelected ? "rgba(224, 144, 80, 0.2)" : "var(--bg-card)",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            {folderItem.item.icon || "📁"}
-                          </div>
-                          <div className="truncate">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-sm flex-shrink-0">{folderItem.iconChar}</span>
+                          <div className="min-w-0">
                             <p
-                              className="text-xs sm:text-sm font-semibold truncate"
-                              style={{
-                                color: isSelected ? "var(--text-primary)" : "var(--text-secondary)",
-                              }}
+                              className="text-xs font-semibold truncate"
+                              style={{ color: isSelected ? "var(--accent)" : "var(--text-primary)" }}
                             >
                               {folderItem.title}
                             </p>
-                            <p className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
+                            <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
                               {folderItem.subtitle}
                             </p>
                           </div>
                         </div>
-
                         {isSelected && (
-                          <div
-                            className="flex items-center gap-1 text-[11px] font-mono px-1.5 py-0.5 rounded flex-shrink-0"
-                            style={{
-                              background: "var(--bg-surface)",
-                              color: "var(--accent)",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            <CornerDownLeft className="w-3 h-3" />
-                            <span className="hidden sm:inline">Open</span>
-                          </div>
+                          <CornerDownLeft className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--accent)" }} />
                         )}
                       </div>
                     );
@@ -536,89 +455,60 @@ export default function SpotlightModal({ isOpen, onClose }) {
                 </div>
               )}
 
-              {/* Group: Notes */}
               {filteredNotes.length > 0 && (
                 <div>
-                  <div className="flex items-center justify-between px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <div
+                    className="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                    style={{ color: "var(--text-muted)" }}
+                  >
                     <span>{query ? "Matching Notes" : "Recent Notes"}</span>
-                    <span>{filteredNotes.length} notes</span>
+                    <span>{searching ? "Searching..." : `${filteredNotes.length} shown`}</span>
                   </div>
                   {filteredNotes.map((noteItem) => {
-                    const itemIndex = globalCounter++;
-                    const isSelected = selectedIndex === itemIndex;
+                    const idx = globalCounter++;
+                    const isSelected = selectedIndex === idx;
                     return (
                       <div
                         key={noteItem.id}
-                        data-index={itemIndex}
+                        data-index={idx}
                         onClick={() => {
                           noteItem.perform();
                           onClose();
                         }}
-                        onMouseEnter={() => setSelectedIndex(itemIndex)}
-                        className={`group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${
-                          isSelected ? "shadow-sm" : ""
-                        }`}
+                        onMouseEnter={() => setSelectedIndex(idx)}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-md cursor-pointer transition-colors"
                         style={{
-                          background: isSelected ? "var(--bg-elevated)" : "transparent",
-                          border: "1px solid",
-                          borderColor: isSelected ? "var(--border-default)" : "transparent",
+                          background: isSelected ? "var(--bg-selected)" : "transparent",
                         }}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                            style={{
-                              background: isSelected ? "rgba(224, 144, 80, 0.2)" : "var(--bg-card)",
-                              color: isSelected ? "var(--accent)" : "var(--text-secondary)",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            <FileText className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="truncate">
-                            <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
+                          <FileText
+                            className="w-4 h-4 flex-shrink-0"
+                            style={{ color: isSelected ? "var(--accent)" : "var(--text-muted)" }}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 min-w-0">
                               <p
-                                className="text-xs sm:text-sm font-semibold truncate"
-                                style={{
-                                  color: isSelected ? "var(--text-primary)" : "var(--text-secondary)",
-                                }}
+                                className="text-xs font-semibold truncate"
+                                style={{ color: isSelected ? "var(--accent)" : "var(--text-primary)" }}
                               >
                                 {noteItem.title}
                               </p>
                               {noteItem.tag && (
-                                <span
-                                  className="text-[10px] px-1.5 py-0.2 rounded font-medium flex-shrink-0"
-                                  style={{
-                                    background: "var(--bg-card)",
-                                    border: "1px solid var(--border-subtle)",
-                                    color: "var(--text-muted)",
-                                  }}
-                                >
+                                <span className="badge badge-neutral flex-shrink-0 hidden sm:inline-flex">
                                   {noteItem.tag}
                                 </span>
                               )}
                             </div>
-                            <p
-                              className="text-[11px] truncate mt-0.5 font-mono"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {noteItem.subtitle}
-                            </p>
+                            {noteItem.subtitle && (
+                              <p className="text-[11px] truncate mt-0.5" style={{ color: "var(--text-muted)" }}>
+                                {noteItem.subtitle}
+                              </p>
+                            )}
                           </div>
                         </div>
-
                         {isSelected && (
-                          <div
-                            className="flex items-center gap-1 text-[11px] font-mono px-1.5 py-0.5 rounded flex-shrink-0"
-                            style={{
-                              background: "var(--bg-surface)",
-                              color: "var(--accent)",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            <CornerDownLeft className="w-3 h-3" />
-                            <span className="hidden sm:inline">Open</span>
-                          </div>
+                          <CornerDownLeft className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--accent)" }} />
                         )}
                       </div>
                     );
@@ -629,35 +519,21 @@ export default function SpotlightModal({ isOpen, onClose }) {
           )}
         </div>
 
-        {/* Footer Bar with Key Indicators */}
+        {/* Footer Hints */}
         <div
-          className="flex items-center justify-between px-4 sm:px-5 py-2.5 text-[11px]"
+          className="flex items-center justify-between px-4 py-2 text-[11px]"
           style={{
             borderTop: "1px solid var(--border-subtle)",
-            background: "var(--bg-surface)",
+            background: "var(--bg-sunken)",
             color: "var(--text-muted)",
           }}
         >
-          <div className="flex items-center gap-3 sm:gap-4 font-mono text-[10px] sm:text-[11px]">
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">↑</kbd>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">↓</kbd>
-              <span>Navigate</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">↵</kbd>
-              <span>Select</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">esc</kbd>
-              <span>Close</span>
-            </span>
+          <div className="flex items-center gap-3 font-mono text-[10px]">
+            <span>↑↓ Navigate</span>
+            <span>↵ Open</span>
+            <span>Esc Close</span>
           </div>
-
-          <div className="text-[11px] font-medium hidden sm:flex items-center gap-1.5">
-            <Sparkles className="w-3 h-3" style={{ color: "var(--accent)" }} />
-            <span>Spotlight Switcher</span>
-          </div>
+          <span className="hidden sm:inline font-medium">Quick Switcher</span>
         </div>
       </div>
     </div>,

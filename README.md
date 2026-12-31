@@ -6,10 +6,10 @@ NoteMaster is a powerful, full-stack, distraction-free note-taking and study kno
 
 ## ✨ Features & Highlights
 
-### 🎨 1. Obsidian Midnight Design System (Night Reading Friendly)
-- **Eye-Soothing Night Palette**: Soft `#0d1117` base, `#161b22` surface cards, `#e6edf3` soft text, and `#79c0ff` sapphire accents. Zero harsh pure white glare for long study sessions.
-- **Modern Typography**: Inter & JetBrains Mono fonts for code blocks.
-- **Custom Modals**: Fully integrated custom non-browser popups (`<ConfirmModal />`) for folder/note deletions.
+### 🎨 1. Atlassian Confluence Wiki Design System
+- **Neutral Slate Dark & Crisp Light Themes**: Confluence-inspired dark elevation (`#161A1D` sunken, `#1D2125` base, `#22272B` raised cards, `#579DFF` brand blue) and crisp white light mode (`#FFFFFF` base, `#F1F2F4` sidebar, `#0C66E4` brand blue).
+- **Modern Typography**: `Inter` sans-serif throughout paired with `JetBrains Mono` for code blocks and shortcuts.
+- **Custom Accessible Modals**: Unified custom dialogs (`ConfirmModal`, `CreateFolderModal`, `ShareModal`, `ShortcutsModal`, `SpotlightModal`).
 
 ### 📝 2. High-Performance Note & Code Reading
 - **Accurate Code Syntax Highlighting**: Powered by `rehype-highlight` & `highlight.js` (GitHub Dark Dimmed style) supporting **C# (`c#`/`csharp`/`cs`)**, JavaScript, TypeScript, Python, C++, HTML, CSS, SQL, Shell, JSON, and more.
@@ -153,6 +153,10 @@ NoteMaster/
 | `DELETE` | `/api/folders/:id` | Soft-delete folder & contained notes |
 
 ---
+
+## 📄 Documentation & QA
+
+- Manual regression test suite (Backend API + Frontend UI): [MANUAL_TEST_CASES.md](MANUAL_TEST_CASES.md)
 
 ## 📄 License
 
