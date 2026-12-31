@@ -154,6 +154,10 @@ NoteMaster/
 
 ---
 
+## 📄 Documentation & QA
+
+- Manual regression test suite (Backend API + Frontend UI): [MANUAL_TEST_CASES.md](MANUAL_TEST_CASES.md)
+
 ## 📄 License
 
 This project is open-source under the [MIT License](LICENSE).
