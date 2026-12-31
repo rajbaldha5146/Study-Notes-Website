@@ -494,12 +494,12 @@ export default function NoteViewer() {
 
       {/* Main Centered Reading Area (ChatGPT / Gemini calm centered column) */}
       <div
-        className={`w-full px-5 sm:px-8 lg:px-10 pt-7 ${
+        className={`w-full max-w-full min-w-0 px-4 sm:px-8 lg:px-10 pt-7 ${
           audioReaderOpen ? "pb-36" : "pb-20"
         } flex gap-10 items-start ${isFullWidth ? "" : "justify-center"}`}
       >
         <article
-          className={`flex-1 min-w-0 w-full ${
+          className={`flex-1 min-w-0 w-full overflow-x-clip ${
             isFullWidth ? "max-w-none" : "max-w-[820px]"
           }`}
         >

@@ -167,6 +167,7 @@ body {
   color: var(--text-primary);
   min-height: 100vh;
   margin: 0;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -550,6 +551,9 @@ code, kbd, pre, samp, .font-mono {
    ============================================================ */
 .code-block-shell {
   margin: 1.25rem 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   border-radius: 8px;
   border: 1px solid var(--border-default);
   background: var(--code-bg);
@@ -608,5 +612,6 @@ code, kbd, pre, samp, .font-mono {
   box-shadow: none !important;
   padding: 0.9rem 1.1rem !important;
   background: transparent !important;
+  max-width: 100%;
   overflow-x: auto;
 }

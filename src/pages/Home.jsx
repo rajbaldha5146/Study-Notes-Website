@@ -376,7 +376,7 @@ export default function Home() {
                         Starred Notes
                       </h3>
                       <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
-                        Bookmarked for quick access
+                        Bookmarked notes
                       </p>
                     </div>
                   </div>
